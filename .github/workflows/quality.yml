@@ -20,6 +20,20 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: docker build -t saifi:${{ github.sha }} .
+      - name: Smoke-test production image under resource limits
+        run: |
+          docker run -d --name saifi-smoke --memory=384m --cpus=0.75 -e APP_ORIGIN=https://smoke.example.invalid -p 127.0.0.1:18790:8787 saifi:${{ github.sha }}
+          for attempt in $(seq 1 30); do if curl -fsS http://127.0.0.1:18790/api/health; then break; fi; sleep 1; done
+          curl -fsS http://127.0.0.1:18790/api/health
+          curl -fsS http://127.0.0.1:18790/ | grep -q 'lang="ar"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18790/api/private/profile)" = 401
+          docker stats --no-stream --format '{{json .}}' saifi-smoke > production-image-resources.json
+          docker logs saifi-smoke
+          docker rm -fv saifi-smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-image-resources
+          path: production-image-resources.json
       - name: Package prebuilt Linux runtime for low-memory EasyPanel
         run: |
           mkdir -p release

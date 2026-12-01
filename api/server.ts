@@ -63,6 +63,8 @@ rootApp.use("/assets/*", async (c, next) => {
   await next();
 });
 rootApp.use("*", serveStatic({ root: "./dist", precompressed: true }));
+rootApp.get("/assets/*", (c) => c.notFound());
+rootApp.get("/images/*", (c) => c.notFound());
 rootApp.get(
   "*",
   serveStatic({

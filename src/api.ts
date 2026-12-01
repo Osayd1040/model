@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Lookups } from "./shared";
-export const API = import.meta.env.VITE_API_URL?.replace(/\/$/, "") ?? "";
+export const API = "";
 export class ApiError extends Error {
   constructor(
     public status: number,

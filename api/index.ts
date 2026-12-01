@@ -236,7 +236,7 @@ app.get("/api/talents", async (c) => {
 });
 app.get("/api/talents/:id", async (c) => {
   const row = await c.env.DB.prepare(
-    `SELECT ${publicColumns} FROM talent_profiles p JOIN talent_private v ON v.profile_id=p.id WHERE (p.id=? OR p.legacy_id=?) AND p.status='published'`,
+    `SELECT ${publicColumns} FROM talent_profiles p JOIN talent_private v ON v.profile_id=p.id WHERE (p.id=? OR p.legacy_id=?) AND p.status='published' AND EXISTS (SELECT 1 FROM talent_specialties model WHERE model.profile_id=p.id AND model.specialty_id='model')`,
   )
     .bind(c.req.param("id"), c.req.param("id"))
     .first<Row>();
@@ -587,7 +587,7 @@ app.get("/api/media/:id/:variant", async (c) => {
   const variant = c.req.param("variant");
   if (!["card", "profile", "zoom"].includes(variant)) return c.notFound();
   const a = await c.env.DB.prepare(
-    "SELECT a.object_prefix FROM portfolio_assets a JOIN talent_profiles p ON p.id=a.profile_id WHERE a.id=? AND a.approved=1 AND p.status='published'",
+    "SELECT a.object_prefix FROM portfolio_assets a JOIN talent_profiles p ON p.id=a.profile_id WHERE a.id=? AND a.approved=1 AND p.status='published' AND EXISTS (SELECT 1 FROM talent_specialties model WHERE model.profile_id=p.id AND model.specialty_id='model')",
   )
     .bind(c.req.param("id"))
     .first<{ object_prefix: string }>();

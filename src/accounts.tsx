@@ -17,6 +17,7 @@ const Dashboard = lazy(() => import("./dashboard"));
 const Admin = lazy(() => import("./admin"));
 type Area = "dashboard" | "admin" | "account";
 export default function Accounts({ area = "account" }: { area?: Area }) {
+  const location = useLocation();
   const { data, isPending, error, refetch } = authClient.useSession();
   if (isPending)
     return (
@@ -31,7 +32,7 @@ export default function Accounts({ area = "account" }: { area?: Area }) {
         <button onClick={() => refetch()}>إعادة المحاولة</button>
       </div>
     );
-  if (!data) return <AccountForm />;
+  if (!data) return <AccountForm key={location.pathname} />;
   return <PrivateSession key={data.session.id} area={area} />;
 }
 function AccountForm() {
