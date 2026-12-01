@@ -3,7 +3,7 @@
 البنية المعتمدة هي الحاوية الكاملة، وليست nginx frontend-only. Project saifi وخدمة web مستقلان عن automations.
 
 1. احفظ baseline: استخدام RAM/CPU/disk وMemAvailable وDocker stats للخدمات الحالية من دون تغييرها. القراءة المشاهدة 81.3%، 3.0/3.7GB، CPU2.5%، disk60.4%؛ لا تكفي وحدها لإثبات السعة.
-2. ابنِ صورة Linux في CI. حزمة saifi-easypanel تشمل dist وbuild وnode_modules للإنتاج وDockerfile نسخ فقط. ارفعها عبر Source > Upload؛ لا ترفع .env أو قاعدة البيانات أو صور الاختبار.
+2. المصدر Docker Image: ghcr.io/osayd1040/model:production. GitHub Actions يبني ويختبر خارج السيرفر، وينشر الوسم SHA للإرجاع والوسم production للتحديث. اربط Deployment Trigger بخدمة saifi/web وحدها وفق AUTO-DEPLOY.md؛ لا ترفع ZIP في التحديثات اليومية.
 3. أضف Volume مخصصًا عند /data، بمالك UID/GID1000. لا تستخدم Volume من أي مشروع آخر. لا تنشر منفذ الحاوية مباشرة؛ الهدف الداخلي 8787 عبر proxy EasyPanel.
 4. اربط عنوان HTTPS التلقائي المتاح في EasyPanel. APP_ORIGIN يساوي origin الدقيق بلا slash. الكود لا يحتوي IP السيرفر. لا يلزم شراء نطاق.
 5. أدخل NODE_ENV=production وDATA_DIR=/data وSMTP_HOST=smtp.gmail.com وSMTP_PORT=465 وSMTP_USER وSMTP_PASS (كلمة مرور تطبيق) وSMTP_FROM. لا تضع أسرارًا في Git أو VITE_. يبدأ مفتاح الجلسة عشوائيًا ويحفظ على /data/auth-secret.

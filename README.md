@@ -8,7 +8,7 @@
 
 Node 22.22+؛ npm ci ثم npm run dev:api وnpm run dev. البيانات المحلية في ../work/local-data. الحسابات حقيقية؛ يلزم SMTP لتسجيل حساب مؤكد. لا توجد ملفات مودلز تجريبية في الإنتاج. لا تضع أسرارًا في VITE_*.
 
-للبناء: npm run build ثم npm run build:server ثم docker build -t saifi:COMMIT . . للبناء منخفض الضغط على السيرفر، استخدم حزمة saifi-easypanel الجاهزة من CI؛ Dockerfile الخاص بها ينسخ الناتج ومكتبات Linux الجاهزة دون npm install أو تجميع على السيرفر.
+التحديثات من GitHub/main عبر GitHub Actions: فحوص وبناء واختبار Docker خارج VPS، ثم صورة GHCR جاهزة وتحديث خدمة EasyPanel والتحقق من revision. لا رفع ZIP يدوي للتحديثات. راجع [النشر التلقائي](docs/AUTO-DEPLOY.md). للبناء المحلي: npm run build ثم npm run build:server ثم docker build -t saifi:COMMIT .
 
 ## التحقق
 

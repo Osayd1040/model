@@ -5,7 +5,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 make g+
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 FROM node:22.22.0-bookworm-slim
-ENV NODE_ENV=production PORT=8787 DATA_DIR=/data
+ARG APP_REVISION=development
+ENV NODE_ENV=production PORT=8787 DATA_DIR=/data APP_REVISION=$APP_REVISION
 WORKDIR /app
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY package.json ./

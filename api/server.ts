@@ -47,6 +47,7 @@ const bindings: Bindings = {
   APP_ORIGIN: origin,
   AUTH: AUTH.auth,
   EMAIL_READY: await AUTH.verifyEmail(),
+  REVISION: process.env.APP_REVISION,
 };
 const rootApp = new Hono();
 rootApp.use("*", async (c, next) => {

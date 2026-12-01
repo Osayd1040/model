@@ -20,6 +20,7 @@ export type Bindings = {
   APP_ORIGIN: string;
   AUTH: Pick<LocalAuth, "api" | "handler">;
   EMAIL_READY: boolean;
+  REVISION?: string;
 };
 type Identity = { id: string; admin: boolean };
 type Env = {
@@ -94,7 +95,7 @@ app.use("/api/*", async (c, next) => {
 });
 app.get("/api/health", async (c) => {
   await c.env.DB.prepare("SELECT 1").first();
-  return c.json({ status: "ok" });
+  return c.json({ status: "ok", revision: c.env.REVISION ?? "development" });
 });
 app.get("/api/lookups", async (c) => {
   const d = db(c);
