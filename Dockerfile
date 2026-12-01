@@ -14,7 +14,7 @@ COPY build/ ./build/
 COPY dist/ ./dist/
 COPY migrations/ ./migrations/
 COPY scripts/backup.mjs scripts/restore.mjs scripts/admin.mjs ./scripts/
-RUN mkdir /data && chown node:node /data
+RUN mkdir /data /backups && chown node:node /data /backups
 USER node
 VOLUME ["/data"]
 EXPOSE 8787
