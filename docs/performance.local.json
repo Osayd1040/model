@@ -1,0 +1,123 @@
+{
+  "environment": {
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+    "logicalCpus": 20,
+    "memoryGiB": 15.641120910644531,
+    "node": "v22.20.0",
+    "network": "loopback Miniflare; Node Hono dispatch; no WAN, no provider authentication",
+    "cache": "no-store",
+    "measuredAt": "2026-12-01T16:27:44.322Z"
+  },
+  "results": [
+    {
+      "records": 100,
+      "requests": 60,
+      "concurrency": 1,
+      "p50Ms": 19.541600000000017,
+      "p95Ms": 24.697400000000016,
+      "throughput": 50.00544642653997,
+      "errors": 0,
+      "averageResponseBytes": 2331.3333333333335,
+      "queriesPerNonemptyPage": 4,
+      "representativeD1Meta": {
+        "served_by": "miniflare.db",
+        "duration": 0,
+        "changes": 0,
+        "last_row_id": 100,
+        "changed_db": false,
+        "size_after": 180224,
+        "rows_read": 12,
+        "rows_written": 0
+      },
+      "searchPlan": [
+        {
+          "id": 3,
+          "parent": 0,
+          "notused": 49,
+          "detail": "SEARCH talent_profiles USING INDEX profiles_search (status=? AND search_name>? AND search_name<?)"
+        }
+      ],
+      "progressiveReadLoad": [
+        {
+          "concurrency": 1,
+          "requests": 6,
+          "p50Ms": 18.270300000000134,
+          "p95Ms": 22.612299999999777,
+          "throughput": 56.35088569504593,
+          "errors": 0
+        },
+        {
+          "concurrency": 4,
+          "requests": 24,
+          "p50Ms": 70.17309999999998,
+          "p95Ms": 80.48919999999998,
+          "throughput": 62.00444881920286,
+          "errors": 0
+        },
+        {
+          "concurrency": 8,
+          "requests": 48,
+          "p50Ms": 122.84629999999925,
+          "p95Ms": 139.91280000000006,
+          "throughput": 69.01661531878416,
+          "errors": 0
+        }
+      ]
+    },
+    {
+      "records": 5000,
+      "requests": 60,
+      "concurrency": 1,
+      "p50Ms": 15.559000000001106,
+      "p95Ms": 21.00379999999859,
+      "throughput": 61.557907523607284,
+      "errors": 0,
+      "averageResponseBytes": 2366,
+      "queriesPerNonemptyPage": 4,
+      "representativeD1Meta": {
+        "served_by": "miniflare.db",
+        "duration": 0,
+        "changes": 0,
+        "last_row_id": 5000,
+        "changed_db": false,
+        "size_after": 2146304,
+        "rows_read": 12,
+        "rows_written": 0
+      },
+      "searchPlan": [
+        {
+          "id": 3,
+          "parent": 0,
+          "notused": 49,
+          "detail": "SEARCH talent_profiles USING INDEX profiles_search (status=? AND search_name>? AND search_name<?)"
+        }
+      ],
+      "progressiveReadLoad": [
+        {
+          "concurrency": 1,
+          "requests": 6,
+          "p50Ms": 12.987199999995937,
+          "p95Ms": 14.601699999999255,
+          "throughput": 75.16244483389515,
+          "errors": 0
+        },
+        {
+          "concurrency": 4,
+          "requests": 24,
+          "p50Ms": 53.69070000000647,
+          "p95Ms": 69.6681000000026,
+          "throughput": 73.39323852557949,
+          "errors": 0
+        },
+        {
+          "concurrency": 8,
+          "requests": 48,
+          "p50Ms": 115.49230000000534,
+          "p95Ms": 143.5283999999956,
+          "throughput": 73.14868674486397,
+          "errors": 0
+        }
+      ]
+    }
+  ]
+}

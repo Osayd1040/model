@@ -1,0 +1,94 @@
+name: Test, build and deploy Saifi
+on:
+  push:
+    branches: [main, rebuild/saifi-cloudflare]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy after publishing (disable only for first-time image bootstrap)
+        type: boolean
+        default: true
+concurrency:
+  group: saifi-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:server
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Build the production image outside the VPS
+        run: docker build --build-arg APP_REVISION=${{ github.sha }} --label org.opencontainers.image.source=https://github.com/${{ github.repository }} --label org.opencontainers.image.revision=${{ github.sha }} -t saifi:${{ github.sha }} .
+      - name: Smoke-test production image under resource limits
+        run: |
+          docker run -d --name saifi-smoke --memory=384m --cpus=0.75 -e APP_ORIGIN=https://smoke.example.invalid -p 127.0.0.1:18790:8787 saifi:${{ github.sha }}
+          for attempt in $(seq 1 30); do if curl -fsS http://127.0.0.1:18790/api/health; then break; fi; sleep 1; done
+          curl -fsS http://127.0.0.1:18790/api/health | jq -e --arg revision '${{ github.sha }}' '.status == "ok" and .revision == $revision'
+          curl -fsS http://127.0.0.1:18790/ | grep -q 'lang="ar"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18790/api/private/profile)" = 401
+          docker stats --no-stream --format '{{json .}}' saifi-smoke > production-image-resources.json
+          docker logs saifi-smoke
+          docker rm -fv saifi-smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-image-resources
+          path: production-image-resources.json
+      - run: mkdir -p verification-screenshots && cp ../work/screenshots/v3-*.png verification-screenshots/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verification-screenshots
+          path: verification-screenshots
+          retention-days: 7
+      - name: Sign in to GitHub Container Registry
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the tested image
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker tag saifi:${GITHUB_SHA} "${IMAGE}:${GITHUB_SHA}"
+          docker tag saifi:${GITHUB_SHA} "${IMAGE}:production"
+          docker push "${IMAGE}:${GITHUB_SHA}"
+          docker push "${IMAGE}:production"
+      - name: Deploy only this service and verify the new revision
+        if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.deploy)
+        env:
+          DEPLOY_URL: ${{ secrets.EASYPANEL_DEPLOY_URL }}
+          PUBLIC_URL: ${{ vars.SAIFI_PUBLIC_URL }}
+        run: |
+          test -n "$DEPLOY_URL" || { echo 'EASYPANEL_DEPLOY_URL is required'; exit 1; }
+          test -n "$PUBLIC_URL" || { echo 'SAIFI_PUBLIC_URL is required'; exit 1; }
+          case "$DEPLOY_URL" in https://*) ;; *) echo 'Deployment webhook must use HTTPS'; exit 1;; esac
+          case "$PUBLIC_URL" in https://*) ;; *) echo 'Public site must use HTTPS'; exit 1;; esac
+          curl --fail --silent --show-error --max-time 30 "$DEPLOY_URL" > /dev/null
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --show-error --max-time 10 "${PUBLIC_URL%/}/api/health" | jq -e --arg revision "$GITHUB_SHA" '.status == "ok" and .revision == $revision' > /dev/null; then
+              echo "Verified deployed revision $GITHUB_SHA"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo 'Deployment was requested, but the expected revision did not become healthy. Inspect saifi/web; do not modify other services.'
+          exit 1

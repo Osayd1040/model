@@ -1,0 +1,13 @@
+*
+!package.json
+!package-lock.json
+!build/
+!build/**
+!dist/
+!dist/**
+!migrations/
+!migrations/**
+!scripts/
+!scripts/backup.mjs
+!scripts/restore.mjs
+!scripts/admin.mjs
