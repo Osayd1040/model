@@ -23,6 +23,40 @@ const queryClient = new QueryClient({
     mutations: { retry: false },
   },
 });
+function Home() {
+  return (
+    <section className="model-hero" aria-labelledby="home-title">
+      <img
+        className="model-hero-image"
+        src="/images/studio-camera.webp"
+        alt="كاميرا وعدسات في استوديو تصوير"
+        width="820"
+        height="620"
+        fetchPriority="high"
+      />
+      <div className="model-hero-content">
+        <h1 id="home-title">
+          لكل فكرة،
+          <br />
+          <em>وجه يلهمها.</em>
+        </h1>
+        <p>
+          اكتشف المودلز، أو كن أمام العدسة.
+          <br />
+          مساحتك لتعرض أعمالك وتبدأ فرصتك القادمة.
+        </p>
+        <div className="hero-actions">
+          <Link className="button" to="/account/sign-up">
+            أنشئ ملفك <Icon name="plus" size={20} />
+          </Link>
+          <Link className="hero-visitor" to="/explore">
+            ادخل كزائر <span aria-hidden="true">←</span>
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
 function LegacyProfile() {
   const id = new URLSearchParams(window.location.search).get("id");
   return id ? (
@@ -71,7 +105,7 @@ function App() {
             <NavLink to="/" end>
               الرئيسية
             </NavLink>
-            <NavLink to="/explore">دليل المواهب</NavLink>
+            <NavLink to="/explore">دليل المودلز</NavLink>
             <NavLink to="/account">حسابي</NavLink>
           </nav>
           <div className="header-actions">
@@ -91,7 +125,7 @@ function App() {
             }
           >
             <Routes>
-              <Route path="/" element={<Directory home />} />
+              <Route path="/" element={<Home />} />
               <Route path="/explore" element={<Directory />} />
               <Route path="/talent/:id" element={<PublicProfile />} />
               <Route path="/account/*" element={<Accounts />} />
@@ -115,7 +149,7 @@ function App() {
                 element={
                   <div className="notice">
                     <h1>الصفحة غير موجودة</h1>
-                    <Link to="/explore">استكشف المواهب</Link>
+                    <Link to="/explore">استكشف المودلز</Link>
                   </div>
                 }
               />
@@ -127,7 +161,7 @@ function App() {
             السيفي جروب
           </Link>
           <p>جميع الحقوق محفوظة © 2000 السيفي جروب</p>
-          <span>مساحة للمواهب والأعمال الإبداعية</span>
+          <span>مساحة للمودلز وصنّاع الصورة</span>
         </footer>
       </BrowserRouter>
     </Boundary>

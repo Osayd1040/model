@@ -30,7 +30,7 @@ const raw = z.object({
 const proof = z.record(
   z.string(),
   z.object({
-    clerkUserId: z.string().regex(/^user_/),
+    userId: z.string().min(1).max(200),
     verified: z.literal(true),
     evidenceRef: z.string().min(5),
   }),
@@ -77,11 +77,11 @@ export function convert(input: unknown, ownership: unknown) {
       pending.push(r.id);
       continue;
     }
-    if (subjects.has(owner.clerkUserId))
+    if (subjects.has(owner.userId))
       throw new Error(
         "multiple legacy profiles mapped to one subject; resolve explicitly",
       );
-    subjects.add(owner.clerkUserId);
+    subjects.add(owner.userId);
     const city = cityAliases[normalize(r.city)];
     if (!city) throw new Error(`unmapped city on legacy id ${r.id}`);
     const p = profileInput.parse({
@@ -99,8 +99,8 @@ export function convert(input: unknown, ownership: unknown) {
     const id = `legacy-${r.id}`,
       stamp = Date.now();
     sql.push(
-      `INSERT INTO users(id,created_at) VALUES(${quote(owner.clerkUserId)},${stamp}) ON CONFLICT(id) DO NOTHING;`,
-      `INSERT INTO talent_profiles(id,owner_id,legacy_id,name,search_name,bio,city_id,gender,status,height_cm,weight_kg,created_at,updated_at,version) VALUES(${[id, owner.clerkUserId, r.id, p.name, normalize(p.name), p.bio, city, p.gender, "draft", p.heightCm, p.weightKg, stamp, stamp, 1].map(quote).join(",")}) ON CONFLICT(legacy_id) DO NOTHING;`,
+      `INSERT INTO users(id,created_at) VALUES(${quote(owner.userId)},${stamp}) ON CONFLICT(id) DO NOTHING;`,
+      `INSERT INTO talent_profiles(id,owner_id,legacy_id,name,search_name,bio,city_id,gender,status,height_cm,weight_kg,created_at,updated_at,version) VALUES(${[id, owner.userId, r.id, p.name, normalize(p.name), p.bio, city, p.gender, "draft", p.heightCm, p.weightKg, stamp, stamp, 1].map(quote).join(",")}) ON CONFLICT(legacy_id) DO NOTHING;`,
       `INSERT INTO talent_private(profile_id,birth_date) VALUES(${quote(id)},${quote(p.birthDate)}) ON CONFLICT(profile_id) DO NOTHING;`,
       `INSERT INTO talent_contacts(profile_id,phone,whatsapp,email,instagram,tiktok,other) VALUES(${[id, ...(["phone", "whatsapp", "email", "instagram", "tiktok", "other"] as const).map((k) => r.contacts[k])].map(quote).join(",")}) ON CONFLICT(profile_id) DO NOTHING;`,
     );

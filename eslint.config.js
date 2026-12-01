@@ -5,6 +5,9 @@ export default ts.config(
     ignores: [
       "node_modules/**",
       "dist/**",
+      "build/**",
+      "playwright-report/**",
+      "test-results/**",
       ".wrangler/**",
       "legacy/**",
       "script.js",

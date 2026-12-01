@@ -3,18 +3,18 @@
 ## Platform
 web
 ## Stack
-React / TypeScript / Vite / React Router / Tailwind / TanStack Query. Hono Workers, D1 / Drizzle, private R2. Clerk conditional on production DNS and provider setup.
+React / TypeScript / Vite / Router / Tailwind / TanStack Query. One portable Node/Hono container; Better Auth email/password; SQLite WAL + Drizzle; filesystem private media; persistent /data. No Clerk/Cloudflare runtime dependency.
 ## Users
-Arabic-speaking visitors discovering published talent, talent managing their portfolios, authorized administrators reviewing publication and private contacts.
+Arabic-speaking visitors discovering models, models managing portfolios, explicitly authorized administrators reviewing profiles and private contacts.
 ## Product Purpose
-Find talent by name, city, specialty, gender and age group, with photographs central to discovery.
+Models only. An introductory camera-image homepage offers create-profile and visitor-browse actions. The separate /explore directory filters models by name, city, gender and age.
 ## Capabilities and Constraints
-Public discovery requires no authentication. Private contact information is available only to its owner and authorized administrators. No subscriptions, payments, booking, chat, SMS or invented talent. Date of birth remains private. Existing Supabase data must be preserved. Easypanel serves a prebuilt static container, with API/data/media off-server.
+Public discovery without login. Contacts and birth dates private to owner/admin. No payment, booking, chat or SMS. Never invent public models. Preserve actual source data and proof of ownership. Independent saifi/web EasyPanel project; never modify automations. Existing server 4GB RAM, observed 81.3% usage; measure before deployment. Docker + persistent volume + backup/restore; migrate accounts, hashes, roles and media unchanged to client VPS.
 ## Brand Commitments
-السيفي جروب. Footer exactly: جميع الحقوق محفوظة © 2000 السيفي جروب. User rejected the previous dark/gold design on 2026-12-01 and explicitly requested a modern light-first design, coherent cheerful colors, Tajawal or similar elegant Arabic typography, and a matching dark mode. Preserve product truth and privacy, replace the old visual world. No verified Saifi logo exists; the text wordmark and camera interface icon are temporary treatments, not an official logo.
+Tajawal, light-first burgundy/plum dark mode. Preserve the approved contemporary layout. Large existing camera photograph on homepage, no homepage filters/gallery, no acting or casting categories. Footer exactly: جميع الحقوق محفوظة © 2000 السيفي جروب.
 ## Accessibility & Inclusion
-Arabic RTL, keyboard navigation, visible focus, reduced motion, 44px targets, widths 360/390/768/1280.
+Arabic RTL, keyboard navigation, visible focus, reduced motion, 44px touch targets, tested 360/390/768/1280.
 ## Product Principles
-Authorization before speed; correct fresh data before perceived performance; reliable account transitions; content before marketing; low cost measured rather than promised.
+Correct authorization and fresh publication state; measured speed; no new paid subscription; isolate existing services; do not compensate for insufficient server resources by degrading user experience.
 ## Open decisions
-The owner confirms no owned domain or Cloudflare account yet. A connected Easypanel session is now available; the explicitly authorized saifi/web project/service was created for preparation only, without a deployed container. Clerk setup, real source export and ownership verification are unavailable. These remain deployment and migration gates, not reasons to fabricate data.
+Gmail exists; SMTP app-password must be entered securely on the server and real mail must be verified. Existing source database export/ownership proof is unavailable. Production resource validation and release status must be reported from actual deployment evidence.

@@ -23,7 +23,7 @@ const profile = {
   birthDate: "2000-01-01",
   heightCm: 172,
   weightKg: 60,
-  specialties: ["acting"],
+  specialties: ["model"],
   tags: [],
   version: 1,
 };
@@ -149,7 +149,7 @@ it("requires explicit gender selection and never guesses a new profile identity"
     assets: [],
   })) as PrivateCall;
   mount(call);
-  await screen.findByRole("heading", { name: "أكمل ملف موهبتك" });
+  await screen.findByRole("heading", { name: "أكمل ملفك" });
   const gender = screen.getByRole("combobox", { name: "الجنس" });
   expect(gender).toHaveProperty("value", "");
   fireEvent.click(screen.getByRole("button", { name: "حفظ البيانات" }));

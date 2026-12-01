@@ -2,8 +2,8 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 import { bodyLimit } from "hono/body-limit";
-import { createClerkClient } from "@clerk/backend";
-import { drizzle } from "drizzle-orm/d1";
+import type { SqlDatabase, FileMedia } from "./storage";
+import type { LocalAuth } from "./auth";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import * as s from "./schema";
@@ -14,13 +14,12 @@ import {
   contactInput,
 } from "../src/shared";
 import { jpegDimensions } from "./jpeg";
-import { cleanup } from "./cleanup";
 export type Bindings = {
-  DB: D1Database;
-  MEDIA: R2Bucket;
+  DB: SqlDatabase;
+  MEDIA: FileMedia;
   APP_ORIGIN: string;
-  CLERK_SECRET_KEY: string;
-  CLERK_JWT_KEY?: string;
+  AUTH: Pick<LocalAuth, "api" | "handler">;
+  EMAIL_READY: boolean;
 };
 type Identity = { id: string; admin: boolean };
 type Env = {
@@ -63,9 +62,36 @@ app.onError((error, c) => {
   );
 });
 app.notFound((c) => c.json({ error: "المورد غير موجود" }, 404));
-const db = (c: { env: Bindings }) => drizzle(c.env.DB);
+const db = (c: { env: Bindings }) => c.env.DB.orm;
 const now = () => Date.now();
 const fail = (message: string) => ({ error: message });
+// Bound CPU-heavy password operations and image writes across all clients.
+let passwordOperations = 0,
+  imageOperations = 0;
+app.use("/api/*", async (c, next) => {
+  const password =
+    c.req.method === "POST" &&
+    /\/auth\/(sign-in\/email|sign-up\/email|reset-password)$/.test(c.req.path);
+  const image = c.req.method === "POST" && c.req.path === "/api/private/assets";
+  if (
+    (password && passwordOperations >= 2) ||
+    (image && imageOperations >= 2)
+  ) {
+    c.header("Retry-After", "3");
+    return c.json(
+      fail("طلبات متزامنة كثيرة. انتظر قليلًا ثم أعد المحاولة."),
+      429,
+    );
+  }
+  if (password) passwordOperations++;
+  if (image) imageOperations++;
+  try {
+    await next();
+  } finally {
+    if (password) passwordOperations--;
+    if (image) imageOperations--;
+  }
+});
 app.get("/api/health", async (c) => {
   await c.env.DB.prepare("SELECT 1").first();
   return c.json({ status: "ok" });
@@ -74,7 +100,7 @@ app.get("/api/lookups", async (c) => {
   const d = db(c);
   const [cities, specialties, tags] = await Promise.all([
     d.select().from(s.cities),
-    d.select().from(s.specialties),
+    d.select().from(s.specialties).where(eq(s.specialties.id, "model")),
     d.select().from(s.tags),
   ]);
   return c.json({ cities, specialties, tags });
@@ -141,7 +167,10 @@ app.get("/api/talents", async (c) => {
   const parsed = filterSchema.safeParse(c.req.query());
   if (!parsed.success) return c.json(fail("الفلاتر غير صالحة"), 400);
   const f = parsed.data;
-  const clauses = ["p.status='published'"];
+  const clauses = [
+    "p.status='published'",
+    "EXISTS (SELECT 1 FROM talent_specialties model WHERE model.profile_id=p.id AND model.specialty_id='model')",
+  ];
   const values: (string | number)[] = [];
   if (f.q) {
     const q = normalize(f.q);
@@ -215,30 +244,53 @@ app.get("/api/talents/:id", async (c) => {
     ? c.json((await decorate(c.env, [row]))[0])
     : c.json(fail("الملف غير موجود أو غير منشور"), 404);
 });
-// Every private operation re-verifies session via official SDK and reads admin role from D1.
+// Session and current administrator role are checked for every private request.
+app.all("/api/auth/*", (c) => {
+  if (
+    !["GET", "HEAD"].includes(c.req.method) &&
+    c.req.header("Origin") !== c.env.APP_ORIGIN
+  )
+    return c.json(fail("مصدر الطلب غير مسموح"), 403);
+  if (
+    !c.env.EMAIL_READY &&
+    [
+      "/sign-up/email",
+      "/send-verification-email",
+      "/request-password-reset",
+    ].some((p) => c.req.path.endsWith(p))
+  )
+    return c.json(
+      fail("إرسال البريد غير متاح حاليًا. حاول لاحقًا أو تواصل مع الإدارة."),
+      503,
+    );
+  return c.env.AUTH.handler(c.req.raw);
+});
+app.get("/api/account-status", (c) =>
+  c.json({ emailReady: c.env.EMAIL_READY }),
+);
 app.use("/api/private/*", async (c, next) => {
-  if (!c.env.CLERK_SECRET_KEY)
-    return c.json(fail("خدمة الحسابات غير مهيأة بعد"), 503);
-  const clerk = createClerkClient({
-    secretKey: c.env.CLERK_SECRET_KEY,
-    jwtKey: c.env.CLERK_JWT_KEY,
+  if (
+    !["GET", "HEAD"].includes(c.req.method) &&
+    c.req.header("Origin") !== c.env.APP_ORIGIN
+  )
+    return c.json(fail("مصدر الطلب غير مسموح"), 403);
+  const session = await c.env.AUTH.api.getSession({
+    headers: c.req.raw.headers,
   });
-  const state = await clerk.authenticateRequest(c.req.raw, {
-    authorizedParties: [c.env.APP_ORIGIN],
-  });
-  const auth = state.toAuth();
-  if (!auth?.userId) return c.json(fail("سجل الدخول للمتابعة"), 401);
-  const d = db(c);
-  await d
-    .insert(s.users)
-    .values({ id: auth.userId, createdAt: now() })
-    .onConflictDoNothing();
-  const role = await d
+  if (!session?.user || !session.user.emailVerified)
+    return c.json(fail("سجل الدخول ببريد مؤكد للمتابعة"), 401);
+  const d = db(c),
+    id = session.user.id;
+  d.insert(s.users)
+    .values({ id, createdAt: now() })
+    .onConflictDoNothing()
+    .run();
+  const role = d
     .select()
     .from(s.adminRoles)
-    .where(eq(s.adminRoles.userId, auth.userId))
+    .where(eq(s.adminRoles.userId, id))
     .get();
-  c.set("identity", { id: auth.userId, admin: !!role });
+  c.set("identity", { id, admin: !!role });
   await next();
 });
 async function own(c: { env: Bindings; get: (key: "identity") => Identity }) {
@@ -318,13 +370,15 @@ app.put("/api/private/profile", async (c) => {
   ]);
   if (
     !city ||
-    f.specialties.some((id) => !specialties.some((x) => x.id === id)) ||
+    f.specialties.some(
+      (id) => id !== "model" || !specialties.some((x) => x.id === id),
+    ) ||
     f.tags.some((id) => !tags.some((x) => x.id === id))
   )
     return c.json(fail("اختر مدينة وتخصصات ومهارات معتمدة"), 400);
   const id = existing?.id ?? crypto.randomUUID();
   const stamp = now();
-  // A guard row and all dependent changes run in one atomic D1 batch.
+  // A guard row and all dependent changes run in one atomic SQLite transaction.
   // Unique owner prevents duplicate profiles on retries; optimistic lock checked atomically.
   const guard = existing
     ? c.env.DB.prepare(
@@ -343,7 +397,7 @@ app.put("/api/private/profile", async (c) => {
     updatedAt: stamp,
     version: (existing?.version ?? 0) + 1,
   };
-  // Drizzle statements compiled into prepared D1 batch, retaining one transaction with guard.
+  // Drizzle statements compiled into prepared SQLite transaction, retaining one transaction with guard.
   const statements = [
     existing
       ? d.update(s.profiles).set(changes).where(eq(s.profiles.id, id))
@@ -497,9 +551,7 @@ app.delete("/api/private/assets/:id", async (c) => {
   if (!p || !a || a.profileId !== p.id)
     return c.json(fail("الصورة غير موجودة"), 404);
   await db(c).delete(s.assets).where(eq(s.assets.id, a.id));
-  await c.env.MEDIA.delete(
-    ["card", "profile", "zoom"].map((v) => `${a.objectPrefix}/${v}.jpg`),
-  );
+  // Physical deletion is deferred to orphan collection so online backups retain their snapshot files.
   return c.json({ deleted: true });
 });
 app.put("/api/private/assets/order", async (c) => {
@@ -685,13 +737,4 @@ app.get("/api/private/admin/audit", async (c) => {
   return c.json({ items: rows });
 });
 export { app };
-export default {
-  fetch: app.fetch,
-  scheduled: (
-    _event: ScheduledController,
-    env: Bindings,
-    ctx: ExecutionContext,
-  ) => {
-    ctx.waitUntil(cleanup(env));
-  },
-};
+export default app;

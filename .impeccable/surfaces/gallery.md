@@ -1,8 +1,8 @@
-# Gallery redesign
+# Models landing and directory
 ## Direction contract
-THESIS: Arabic talent discovery should feel approachable and creative, with photographic work and useful search visible early. The rejected heavy dark/gold composition is replaced completely.
-OWN-WORLD: Tajawal, cool-white canvas, cobalt actions, soft periwinkle and mint surfaces, warm coral details. Rounded photographic tiles with precise captions. Light is default; a slate/blue dark palette uses the same hierarchy.
-STORY: Understand the creative specialties, search and combine filters, inspect real published work, then create an independently authenticated profile. Editorial camera imagery represents the discipline, never a registered talent.
-FIRST VIEWPORT: Compact header, generously set headline in a short pale-blue studio panel, editorial camera crop on homepage only, quick specialty controls and immediate searchable gallery. Explore is denser and skips marketing.
-FORM: Grounded list: contemporary casting contact sheet, creative directory, studio light table, modern creative portfolio index, gallery journal, production board, camera editorial. Assigned fourth: modern creative portfolio index. seed:b1b9c7fa290dae05. User expressly delegates routine design decisions and pins light-first, dark mode, cheerful coherent colors, Tajawal and simplicity; no further option approval is required.
+THESIS: A photographic invitation to models only, followed by a separate practical directory.
+OWN-WORLD: Preserve the approved Tajawal/light-first world; burgundy and rose replace cobalt. Warm neutral canvas, coherent plum dark mode.
+STORY: Visitor creates a model profile or browses models without an account. No acting, casting or general talent categories.
+FIRST VIEWPORT: One large camera photograph behind a right-aligned headline and two actions. No directory or filters on the homepage. Mobile preserves the camera above the lower text.
+FORM: seed: none (pinned). User pins the existing design, burgundy, camera background and introductory homepage.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

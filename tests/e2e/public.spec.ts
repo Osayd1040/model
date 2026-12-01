@@ -5,7 +5,7 @@ const lookups = {
     { id: "jeddah", name: "جدة" },
     { id: "riyadh", name: "الرياض" },
   ],
-  specialties: [{ id: "acting", name: "تمثيل" }],
+  specialties: [{ id: "model", name: "مودل" }],
   tags: [{ id: "voice", name: "أداء صوتي", kind: "skill" }],
 };
 const talent = {
@@ -17,11 +17,12 @@ const talent = {
   age: 24,
   heightCm: 170,
   weightKg: 60,
-  specialties: ["acting"],
+  specialties: ["model"],
   tags: ["voice"],
   assets: [{ id: "test-image", position: 0 }],
 };
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/auth/get-session", (r) => r.fulfill({ json: null }));
   await page.route("**/api/lookups", (r) => r.fulfill({ json: lookups }));
   await page.route("**/api/talents?*", (r) =>
     r.fulfill({ json: { items: [talent], count: 1, nextCursor: null } }),
@@ -41,7 +42,7 @@ for (const width of [360, 390, 768, 1280])
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/explore");
     await expect(
-      page.getByRole("heading", { name: "دليل المواهب", exact: true }),
+      page.getByRole("heading", { name: "دليل المودلز", exact: true }),
     ).toBeVisible();
     await expect(page.getByText(talent.name)).toBeVisible();
     expect(
@@ -119,7 +120,7 @@ test("legacy bad id never opens another profile and auth is explicit", async ({
   await expect(page.getByText("الملف غير موجود أو غير منشور")).toBeVisible();
   await page.goto("/dashboard");
   await expect(
-    page.getByRole("heading", { name: "الحسابات قيد التجهيز" }),
+    page.getByRole("heading", { name: "تسجيل الدخول" }),
   ).toBeVisible();
 });
 test("public data treated as text, no HTML execution", async ({ page }) => {
@@ -154,6 +155,56 @@ test("theme defaults to light, persists and tolerates invalid preferences", asyn
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
+
+test("account recovery explains missing links and respects actual retry-after", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/sign-in/email", (r) =>
+    r.fulfill({
+      status: 429,
+      headers: { "Retry-After": "3600" },
+      json: { code: "TOO_MANY_REQUESTS", message: "Too many requests" },
+    }),
+  );
+  await page.goto("/account");
+  await page.getByLabel("البريد الإلكتروني").fill("isolated@example.invalid");
+  await page.getByLabel(/كلمة المرور/).fill("IsolatedPassword789!");
+  await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText(/359\d|3600/);
+  await expect(
+    page.getByRole("button", { name: "دخول", exact: true }),
+  ).toBeDisabled();
+  for (const width of [390, 1280])
+    for (const theme of ["light", "dark"]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.evaluate((t) => {
+        localStorage.setItem("saifi-theme", t);
+        document.documentElement.dataset.theme = t;
+      }, theme);
+      for (const route of [
+        "/account",
+        "/account/sign-up",
+        "/account/reset-password",
+      ]) {
+        await page.goto(route);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        if (route.endsWith("reset-password"))
+          await expect(page.getByRole("alert")).toContainText(
+            "رابط الاستعادة مفقود",
+          );
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({
+          path: `../work/screenshots/v3-account-${route.split("/").at(-1)}-${theme}-${width}.png`,
+          fullPage: true,
+        });
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        ).toBe(true);
+      }
+    }
+});
 for (const width of [360, 390, 768, 1280])
   for (const theme of ["light", "dark"] as const)
     test(`design preview ${theme} ${width}px`, async ({ page }) => {
@@ -164,11 +215,11 @@ for (const width of [360, 390, 768, 1280])
       );
       const names = [
         "نموذج عرض — مودل",
-        "نموذج عرض — تمثيل",
-        "نموذج عرض — كاست",
-        "نموذج عرض — تصوير",
-        "نموذج عرض — إعلانات",
-        "نموذج عرض — موهبة",
+        "نموذج عرض — مودل ٢",
+        "نموذج عرض — مودل ٣",
+        "نموذج عرض — مودل ٤",
+        "نموذج عرض — مودل ٥",
+        "نموذج عرض — مودل ٦",
       ];
       const items = names.map((name, i) => ({
         ...talent,
@@ -190,7 +241,14 @@ for (const width of [360, 390, 768, 1280])
       });
       for (const route of ["/", "/explore"]) {
         await page.goto(route);
-        await expect(page.getByText(names[0], { exact: true })).toBeVisible();
+        if (route === "/explore")
+          await expect(page.getByText(names[0], { exact: true })).toBeVisible();
+        else {
+          await expect(page.getByRole("heading", { level: 1 })).toContainText(
+            "وجه يلهمها",
+          );
+          await expect(page.getByRole("form")).toHaveCount(0);
+        }
         await page.evaluate(async () => {
           await document.fonts.ready;
           await Promise.all(
@@ -209,7 +267,7 @@ for (const width of [360, 390, 768, 1280])
           ),
         ).toBe(true);
         await page.screenshot({
-          path: `../work/screenshots/v2-${route === "/" ? "home" : "gallery"}-${theme}-${width}.png`,
+          path: `../work/screenshots/v3-${route === "/" ? "home" : "gallery"}-${theme}-${width}.png`,
           fullPage: true,
         });
       }
@@ -233,7 +291,7 @@ for (const width of [360, 390, 768, 1280])
         (await page.locator(".chips button").first().boundingBox())!.height,
       ).toBeGreaterThanOrEqual(44);
       await page.screenshot({
-        path: `../work/screenshots/v2-filters-${theme}-${width}.png`,
+        path: `../work/screenshots/v3-filters-${theme}-${width}.png`,
         fullPage: true,
       });
       for (const count of [390, 1280].includes(width) ? [1, 2, 4] : [1]) {
@@ -264,7 +322,7 @@ for (const width of [360, 390, 768, 1280])
           ),
         ).toBe(true);
         await page.screenshot({
-          path: `../work/screenshots/v2-profile-${theme}-${width}-${count}.png`,
+          path: `../work/screenshots/v3-profile-${theme}-${width}-${count}.png`,
           fullPage: true,
         });
       }

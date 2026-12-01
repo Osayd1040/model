@@ -9,3 +9,5 @@ test-results/
 private-exports/
 *.sqlite*
 coverage/
+
+build/

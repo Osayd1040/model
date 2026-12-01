@@ -1,0 +1,114 @@
+{
+  "measuredAt": "2026-12-01T20:10:32.999Z",
+  "environment": {
+    "node": "v22.20.0",
+    "platform": "win32",
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+    "logicalCpus": 20,
+    "hostMemoryGiB": 15.641120910644531,
+    "transport": "real HTTP loopback; separate Node process; no WAN/reverse proxy/production CPU or memory cap",
+    "dataset": "5000 synthetic profiles, private DOB, model membership, one published image each, three filesystem JPEG variants (per-profile JPEG files; variants hard-linked within each upload); 4 real verified local test accounts"
+  },
+  "idleRssMiB": 221.9921875,
+  "peakSampledRssMiB": 255.63671875,
+  "loginMs": [
+    131.3008000000009,
+    106.11549999999988,
+    102.52900000000045,
+    101.67729999999938
+  ],
+  "mixedReadRuns": [
+    {
+      "concurrency": 1,
+      "requests": 5424,
+      "p50Ms": 1.2346999999972468,
+      "p95Ms": 2.862599999998565,
+      "p99Ms": 3.8280000000013388,
+      "requestsPerSecond": 677.8833786382477,
+      "statuses": {
+        "200": 5424
+      },
+      "bytes": 26263764,
+      "cpuStart": {
+        "user": 2968000,
+        "system": 546000
+      },
+      "cpuEnd": {
+        "user": 8281000,
+        "system": 1437000
+      }
+    },
+    {
+      "concurrency": 4,
+      "requests": 9649,
+      "p50Ms": 2.5155000000013388,
+      "p95Ms": 8.248700000000099,
+      "p99Ms": 10.794300000001385,
+      "requestsPerSecond": 1205.314817512539,
+      "statuses": {
+        "200": 9649
+      },
+      "bytes": 46720313,
+      "cpuStart": {
+        "user": 8281000,
+        "system": 1437000
+      },
+      "cpuEnd": {
+        "user": 16515000,
+        "system": 2250000
+      }
+    },
+    {
+      "concurrency": 8,
+      "requests": 10739,
+      "p50Ms": 5.009100000002945,
+      "p95Ms": 13.496799999997165,
+      "p99Ms": 19.52219999999943,
+      "requestsPerSecond": 1341.2236935814296,
+      "statuses": {
+        "200": 10739
+      },
+      "bytes": 51939926,
+      "cpuStart": {
+        "user": 16515000,
+        "system": 2250000
+      },
+      "cpuEnd": {
+        "user": 24015000,
+        "system": 3281000
+      }
+    },
+    {
+      "concurrency": 16,
+      "requests": 10719,
+      "p50Ms": 10.12850000000617,
+      "p95Ms": 25.036299999999756,
+      "p99Ms": 43.0937999999951,
+      "requestsPerSecond": 1337.8173032059394,
+      "statuses": {
+        "200": 10719
+      },
+      "bytes": 51825668,
+      "cpuStart": {
+        "user": 24015000,
+        "system": 3281000
+      },
+      "cpuEnd": {
+        "user": 32109000,
+        "system": 4234000
+      }
+    }
+  ],
+  "concurrentWrites": {
+    "owners": 4,
+    "requests": 20,
+    "p95Ms": 20.29149999999936,
+    "errors": 0
+  },
+  "limitations": [
+    "Not a capacity approval for the 2-core 4GB VPS",
+    "Gmail delivery excluded",
+    "No production seed or live user data",
+    "Sign-in requests measured sequentially; mixed workload uses existing sessions"
+  ]
+}

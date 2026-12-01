@@ -26,6 +26,7 @@ export async function request<T>(
       ...options,
       headers,
       cache: "no-store",
+      credentials: "same-origin",
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError")

@@ -31,7 +31,7 @@ describe("migration safety", () => {
   it("maps canonical city and stages drafts with idempotent SQL", () => {
     const r = convert([row], {
       "old-owner": {
-        clerkUserId: "user_verified",
+        userId: "user_verified",
         verified: true,
         evidenceRef: "verification-ticket",
       },
@@ -46,7 +46,7 @@ describe("migration safety", () => {
     expect(() =>
       convert([row], {
         "old-owner": {
-          clerkUserId: "user_bad",
+          userId: "user_bad",
           verified: false,
           evidenceRef: "bad",
         },
@@ -56,7 +56,7 @@ describe("migration safety", () => {
   it("rejects duplicate ownership and contact in public text", () => {
     const owners = {
       "old-owner": {
-        clerkUserId: "user_verified",
+        userId: "user_verified",
         verified: true,
         evidenceRef: "verification-ticket",
       },

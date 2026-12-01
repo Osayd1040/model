@@ -1,31 +1,31 @@
 @import "tailwindcss";
 /* Primitive → semantic → component tokens. Light is deliberately the default. */
 :root {
-  --blue-600: #4054cc;
-  --blue-700: #3042ac;
-  --ink-900: #20263d;
-  --slate-600: #626b80;
+  --wine-600: #822d46;
+  --wine-700: #692138;
+  --ink-900: #30242a;
+  --slate-600: #74616a;
   --white: #fff;
-  --canvas: #f7f8fc;
-  --blue-50: #edf1ff;
+  --canvas: #fbf8f9;
+  --wine-50: #f8eaf0;
   --mint-50: #e6f4ed;
   --coral-50: #fff0ea;
   --coral: #bf5436;
   --background: var(--canvas);
   --foreground: var(--ink-900);
   --surface: var(--white);
-  --surface-soft: #f1f3f9;
-  --accent: var(--blue-600);
-  --accent-hover: var(--blue-700);
-  --accent-soft: var(--blue-50);
+  --surface-soft: #f5eef1;
+  --accent: var(--wine-600);
+  --accent-hover: var(--wine-700);
+  --accent-soft: var(--wine-50);
   --secondary: var(--slate-600);
-  --border: #e0e4ef;
-  --control: #858fa6;
+  --border: #e9dce2;
+  --control: #a18b95;
   --danger: #b83440;
   --button-bg: var(--accent);
   --card-bg: var(--surface);
   --input-border: var(--control);
-  --shadow: 0 12px 34px rgba(35, 48, 93, 0.06);
+  --shadow: 0 12px 34px rgba(76, 30, 48, 0.06);
   color-scheme: light;
   font-family: "Tajawal", "Segoe UI", sans-serif;
   font-size: 16px;
@@ -35,21 +35,21 @@
   scrollbar-color: var(--control) var(--background);
 }
 :root[data-theme="dark"] {
-  --background: #111827;
-  --foreground: #edf1fa;
-  --surface: #1b2435;
-  --surface-soft: #222e43;
-  --accent: #a4b4ff;
-  --accent-hover: #c5d0ff;
-  --accent-soft: #263351;
-  --secondary: #b7c1d5;
-  --border: #35435b;
-  --control: #8393af;
+  --background: #1c1519;
+  --foreground: #f8edf2;
+  --surface: #2a2026;
+  --surface-soft: #352830;
+  --accent: #edaac1;
+  --accent-hover: #f8ccdc;
+  --accent-soft: #4b2b39;
+  --secondary: #cfb9c3;
+  --border: #57414b;
+  --control: #b198a4;
   --danger: #ffb3b7;
   --mint-50: #213b37;
   --coral-50: #412c2d;
   --coral: #ffc4ad;
-  --button-bg: #a4b4ff;
+  --button-bg: #edaac1;
   --shadow: 0 12px 34px rgba(0, 0, 0, 0.12);
   color-scheme: dark;
 }
@@ -1431,4 +1431,147 @@ legend {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
   }
+}
+
+/* Editorial landing; discovery lives on /explore. */
+.model-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: min(780px, calc(100svh - 105px));
+  margin: 24px auto 48px;
+  max-width: 1360px;
+  overflow: hidden;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  background: #211b1c;
+  color: #fff8fb;
+}
+.model-hero-image {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 28% 52%;
+}
+.model-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    270deg,
+    rgba(37, 19, 27, 0.96) 0%,
+    rgba(37, 19, 27, 0.86) 32%,
+    rgba(24, 20, 21, 0.15) 76%
+  );
+}
+.model-hero-content {
+  width: 62%;
+  padding: 84px clamp(28px, 6vw, 88px);
+}
+.model-hero h1 {
+  font-size: clamp(46px, 5.8vw, 82px);
+  line-height: 1.28;
+  margin: 0 0 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.model-hero h1 em {
+  font-style: normal;
+  color: #f2b9cc;
+}
+.model-hero p {
+  color: #eedce3;
+  font-size: clamp(18px, 1.8vw, 23px);
+  line-height: 1.85;
+  margin: 0 0 36px;
+}
+.model-hero .hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.model-hero .button {
+  background: #f1b9cd;
+  color: #492031;
+  padding: 14px 25px;
+  border-color: transparent;
+  font-weight: 700;
+}
+.model-hero .button:hover {
+  background: #f8d3e0;
+}
+.hero-visitor {
+  color: #fff8fb;
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 48px;
+  text-underline-offset: 6px;
+}
+.hero-visitor:hover {
+  text-decoration: underline;
+}
+.model-hero a:focus-visible {
+  outline: 3px solid #fff8fb;
+  outline-offset: 5px;
+}
+@media (max-width: 767px) {
+  .model-hero {
+    margin: 16px 16px 32px;
+    min-height: 700px;
+    align-items: flex-end;
+    border-radius: 18px;
+  }
+  .model-hero-image {
+    object-position: 36% 20%;
+  }
+  .model-hero::after {
+    background: linear-gradient(
+      0deg,
+      rgba(37, 19, 27, 0.98) 0%,
+      rgba(37, 19, 27, 0.88) 40%,
+      rgba(24, 20, 21, 0.05) 90%
+    );
+  }
+  .model-hero-content {
+    width: 100%;
+    padding: 38px 24px;
+  }
+  .model-hero h1 {
+    font-size: 48px;
+  }
+  .model-hero p {
+    font-size: 18px;
+  }
+  .model-hero .hero-actions {
+    gap: 22px;
+  }
+}
+
+.account-form {
+  display: grid;
+  gap: 20px;
+  text-align: start;
+  margin: 28px 0 20px;
+}
+.account-form label {
+  display: grid;
+  gap: 8px;
+}
+.account-form input {
+  width: 100%;
+}
+.account-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 24px;
+}
+.account-box {
+  max-width: 540px;
 }

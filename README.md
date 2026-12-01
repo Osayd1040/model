@@ -1,35 +1,19 @@
-# السيفي جروب
+# السيفي جروب — منصة المودلز
 
-Arabic RTL talent directory rebuilt from the original static platform. React/TypeScript/Vite frontend; Hono API on Workers; Drizzle/D1 schema; private R2 media. Clerk is integrated conditionally and is **not production configured or verified**.
+منصة عربية RTL للمودلز فقط. الرئيسية تعريفية بصورة الكاميرا، والدليل في /explore. تجوال محلي، عنابي، وضع فاتح أساسي وداكن.
 
-The current design is light-first with locally bundled Tajawal, coordinated blue/mint/coral surfaces and a matching dark mode. Theme preference survives refresh without storing identity. See [current design and functional verification](docs/REDESIGN-VERIFICATION.md). The explicitly approved Easypanel project/service `saifi/web` exists but is not deployed; Cloudflare/account setup and source migration remain release gates.
+## التشغيل
 
-## Local development
+حاوية Node واحدة: Hono + Better Auth + SQLite WAL / Drizzle + صور خاصة على Persistent Volume. لا تحتاج Cloudflare أو Clerk أو قاعدة بيانات مدفوعة. تستخدم Gmail الحالي لإرسال التأكيد والاسترجاع، ضمن حدود حسابه الفعلية.
 
-Use Node 22.22+ (local verification used 22.20.0). Install with `npm ci`. Copy `.env.example` to `.env.local`, and place Worker secrets in ignored `.dev.vars`. Never put a secret in `VITE_*`.
+Node 22.22+؛ npm ci ثم npm run dev:api وnpm run dev. البيانات المحلية في ../work/local-data. الحسابات حقيقية؛ يلزم SMTP لتسجيل حساب مؤكد. لا توجد ملفات مودلز تجريبية في الإنتاج. لا تضع أسرارًا في VITE_*.
 
-```sh
-npm run db:local
-npm run dev:api
-npm run dev
-```
+للبناء: npm run build ثم npm run build:server ثم docker build -t saifi:COMMIT . . للبناء منخفض الضغط على السيرفر، استخدم حزمة saifi-easypanel الجاهزة من CI؛ Dockerfile الخاص بها ينسخ الناتج ومكتبات Linux الجاهزة دون npm install أو تجميع على السيرفر.
 
-Open `http://127.0.0.1:5173`. Without Clerk keys the public gallery works, and account routes clearly say setup is incomplete. Empty D1 shows a real empty state. No demo people are bundled. `legacy/` preserves original source for migration/reference and is excluded from production build; do not serve it directly.
+## التحقق
 
-```sh
-npm run typecheck
-npm run lint
-npm test
-npx playwright install chromium
-npm run test:e2e
-npm run build
-npm run api:check
-```
+npm run typecheck، npm run lint، npm test، npm run test:e2e. الاختبارات تشمل SQLite الحقيقي، مكتبة الحسابات الحقيقية مع بريد اختبار معزول، وتأكيد البريد والصلاحيات والصور والنسخ والاسترجاع. scripts/benchmark.ts ينشئ بيانات معزولة فقط ويقيس HTTP وRSS؛ لا يشغل ضد الإنتاج.
 
-Read [security](docs/SECURITY.md), [authentication](docs/AUTH.md), [migration](docs/MIGRATION.md), [deployment and rollback](docs/DEPLOY.md), [backup](docs/BACKUP.md), [costs](docs/COSTS.md) and [verification](docs/VERIFICATION.md) before deploying. Database IDs in `wrangler.jsonc` are placeholders for local development, not provisioned resources.
+اقرأ [النشر](docs/DEPLOY.md)، [الحسابات](docs/AUTH.md)، [الأمان](docs/SECURITY.md)، [النقل الكامل](MIGRATION.md)، و[القياسات](docs/PERFORMANCE.md).
 
-## Structure
-
-`src/`: public app, route-loaded accounts, dashboard/admin, shared validation. `api/`: public DTO queries, official Clerk verification, authorization, D1 and R2 lifecycle. `migrations/`: generated Drizzle schema plus SQL constraints/triggers/catalogs. `scripts/`: offline conversion, image processing and reconciliation. `deploy/`: static container config. `.github/workflows/`: checks, built frontend artifact and manually dispatched image publication.
-
-No paid plan, subscription, payment, chat or booking is implemented. The footer intentionally uses 2000.
+المصدر القديم محفوظ في legacy/ للاسترجاع والتحقق، ولا يُخدم للزوار. وثائق البنية السابقة في docs/archive تاريخية وملغاة بالإعداد الحالي. تصدير البيانات القديمة والتحقق من ملكيتها لم يحدثا بعد؛ لا تدّع اكتمال نقلهما.

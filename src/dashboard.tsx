@@ -27,7 +27,7 @@ const empty: FormDraft = {
   birthDate: "",
   heightCm: null,
   weightKg: null,
-  specialties: [],
+  specialties: ["model"],
   tags: [],
   version: 0,
 };
@@ -190,7 +190,7 @@ function Editor({ initial, call }: { initial: Owned; call: PrivateCall }) {
   }
   return (
     <>
-      <h1>{profileId ? "إدارة ملف موهبتك" : "أكمل ملف موهبتك"}</h1>
+      <h1>{profileId ? "إدارة ملف ملفك" : "أكمل ملفك"}</h1>
       <p className="status">
         حالة الملف:{" "}
         {
@@ -266,27 +266,6 @@ function Editor({ initial, call }: { initial: Owned; call: PrivateCall }) {
               </label>
             ))}
           </div>
-          <h2>التخصصات</h2>
-          <div className="check-list">
-            {lookup.data?.specialties.map((x) => (
-              <label key={x.id}>
-                <input
-                  type="checkbox"
-                  checked={form.specialties.includes(x.id)}
-                  onChange={(e) =>
-                    field(
-                      "specialties",
-                      e.target.checked
-                        ? [...form.specialties, x.id]
-                        : form.specialties.filter((id) => id !== x.id),
-                    )
-                  }
-                />
-                {x.name}
-              </label>
-            ))}
-          </div>
-          {error("specialties")}
           <h2>المهارات والهوايات</h2>
           <div className="check-list">
             {lookup.data?.tags.map((x) => (
@@ -455,17 +434,15 @@ function Editor({ initial, call }: { initial: Owned; call: PrivateCall }) {
 }
 export function PrivateImage({ id }: { id: string; call?: PrivateCall }) {
   const [url, setUrl] = useState(""); // The authenticated fetch is supplied by PrivateSession; blobs never use query caches.
-  const { getToken } = useImageAuth();
   useEffect(() => {
     const controller = new AbortController();
     let objectUrl = "";
     void (async () => {
       try {
-        const token = await getToken();
         const response = await fetch(
           `${API}/api/private/assets/${encodeURIComponent(id)}/card`,
           {
-            headers: { Authorization: `Bearer ${token}` },
+            credentials: "same-origin",
             signal: controller.signal,
             cache: "no-store",
           },
@@ -483,11 +460,10 @@ export function PrivateImage({ id }: { id: string; call?: PrivateCall }) {
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [id, getToken]);
+  }, [id]);
   return url ? (
-    <img src={url} alt="صورة من ملف الموهبة" width="480" height="600" />
+    <img src={url} alt="صورة من ملف المودل" width="480" height="600" />
   ) : (
     <p>الصورة غير متاحة أو جارٍ تحميلها</p>
   );
 }
-import { useAuth as useImageAuth } from "@clerk/react";

@@ -6,7 +6,7 @@ import { ageLabels } from "./catalog";
 import { media, request, useLookups } from "./api";
 import { Icon } from "./icons";
 type Page = { items: Talent[]; count: number; nextCursor: string | null };
-export function Directory({ home = false }: { home?: boolean }) {
+export function Directory() {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [params, setParams] = useSearchParams(),
     [search, setSearch] = useState(params.get("q") ?? "");
@@ -27,7 +27,7 @@ export function Directory({ home = false }: { home?: boolean }) {
     return () => clearTimeout(timer);
   }, [search, params, setParams]);
   const filters = new URLSearchParams(params);
-  filters.set("limit", home ? "8" : "12");
+  filters.set("limit", "12");
   const query = useQuery({
     queryKey: ["talents", filters.toString()],
     queryFn: ({ signal }) =>
@@ -78,98 +78,16 @@ export function Directory({ home = false }: { home?: boolean }) {
               : v;
   return (
     <>
-      <section className={home ? "intro" : "intro compact"}>
+      <section className="intro compact">
         <div>
-          <h1>
-            {home ? (
-              <>
-                لكل فكرة،
-                <br />
-                <em>موهبة تلهمها.</em>
-              </>
-            ) : (
-              "دليل المواهب"
-            )}
-          </h1>
-          <p>
-            {home
-              ? "اكتشف مواهب المودل والتمثيل والتصوير، وأعمالًا تلهم فكرتك القادمة."
-              : "ابحث عن الموهبة التي تلهم فكرتك القادمة."}
-          </p>
-          {home && (
-            <div className="hero-actions">
-              <a className="button" href="#directory-title">
-                استكشف المواهب
-                <Icon name="search" size={18} />
-              </a>
-              <Link className="text-link" to="/dashboard">
-                شاركنا موهبتك
-              </Link>
-            </div>
-          )}
+          <h1>دليل المودلز</h1>
+          <p>اكتشف الوجوه التي تناسب فكرتك، وتعرّف على أعمالها.</p>
         </div>
-        {home && (
-          <figure className="studio-art">
-            <img
-              src="/images/studio-camera.webp"
-              srcSet="/images/studio-camera-small.webp 480w, /images/studio-camera.webp 820w"
-              sizes="(max-width:767px) 90vw, 460px"
-              alt="كاميرا تصوير — صورة تعريفية بالمجال الإبداعي"
-              width="820"
-              height="620"
-              fetchPriority="high"
-            />
-            <figcaption>
-              <Icon name="spark" size={28} />
-              <div>
-                الإبداع يبدأ بموهبة
-                <small>مودل، تمثيل، تصوير… ومساحات أكثر</small>
-              </div>
-            </figcaption>
-          </figure>
-        )}
       </section>
-      <div
-        className="specialty-tabs"
-        role="group"
-        aria-label="استكشف حسب التخصص"
-      >
-        <button
-          aria-pressed={!params.get("specialty")}
-          onClick={() => change("specialty", "")}
-        >
-          <Icon name="spark" />
-          كل المواهب
-        </button>
-        {[
-          { id: "model", name: "مودل", icon: "people" },
-          { id: "acting", name: "تمثيل", icon: "film" },
-          { id: "casting", name: "كاست", icon: "people" },
-          { id: "photography", name: "تصوير", icon: "camera" },
-          { id: "advertising", name: "إعلانات", icon: "spark" },
-        ].map((x) => (
-          <button
-            key={x.id}
-            aria-pressed={params.get("specialty") === x.id}
-            onClick={() =>
-              change("specialty", params.get("specialty") === x.id ? "" : x.id)
-            }
-          >
-            <Icon name={x.icon as "people" | "film" | "camera" | "spark"} />
-            {x.name}
-          </button>
-        ))}
-      </div>
-      <p className="specialty-scroll-note">اسحب لرؤية بقية التخصصات</p>
       <section className="directory" aria-labelledby="directory-title">
-        <div
-          className={home ? "section-title" : "section-title gallery-heading"}
-        >
+        <div className={"section-title gallery-heading"}>
           <div>
-            <h2 id="directory-title">
-              {home ? "اكتشف المواهب" : "الملفات المنشورة"}
-            </h2>
-            {home && <p>تعرّف على الموهبة من خلال أعمالها.</p>}
+            <h2 id="directory-title">الملفات المنشورة</h2>
           </div>
           <span>تصفّح بحرية، دون تسجيل</span>
         </div>
@@ -209,7 +127,6 @@ export function Directory({ home = false }: { home?: boolean }) {
             hidden={!advancedOpen}
           >
             {select("city", "المدينة", lookup.data?.cities ?? [])}
-            {select("specialty", "التخصص", lookup.data?.specialties ?? [])}
             {select("gender", "الجنس", [
               { id: "male", name: "ذكر" },
               { id: "female", name: "أنثى" },
@@ -260,7 +177,7 @@ export function Directory({ home = false }: { home?: boolean }) {
         </div>
         {query.isPending ? (
           <div className="notice" role="status">
-            جارٍ تحميل المواهب…
+            جارٍ تحميل المودلز…
           </div>
         ) : query.isError ? (
           <div className="notice error" role="alert">
@@ -281,13 +198,13 @@ export function Directory({ home = false }: { home?: boolean }) {
             <p>
               {active.length
                 ? "جرّب تقليل الفلاتر أو تغيير بداية الاسم."
-                : "يمكنك إنشاء ملف موهبتك وإرساله للمراجعة."}
+                : "يمكنك إنشاء ملفك كمودل وإرساله للمراجعة."}
             </p>
             <Link
               className="text-link"
               to={active.length ? "/explore" : "/dashboard"}
             >
-              {active.length ? "عرض كل المواهب" : "إنشاء ملف موهبة"}
+              {active.length ? "عرض كل المودلز" : "إنشاء ملف مودل"}
             </Link>
           </div>
         ) : (
@@ -348,31 +265,8 @@ export function Directory({ home = false }: { home?: boolean }) {
               الصفحة التالية
             </button>
           )}
-          {home && (
-            <Link className="text-link" to="/explore">
-              فتح الدليل الكامل
-            </Link>
-          )}
         </div>
       </section>
-      {home && (
-        <section className="join">
-          <div>
-            <h2>خذ موهبتك إلى مساحة أوسع.</h2>
-            <p>
-              ملف واحد يجمع صورك، أعمالك، وما يميّزك. أنشئه وأرسله للمراجعة لتظهر
-              في الدليل.
-            </p>
-            <span className="privacy-note">
-              معلومات تواصلك خاصة؛ تُتاح لك وللإدارة المخولة فقط.
-            </span>
-          </div>
-          <Link className="button" to="/dashboard">
-            <Icon name="plus" size={18} />
-            أنشئ ملف موهبتك
-          </Link>
-        </section>
-      )}
     </>
   );
 }
@@ -407,7 +301,7 @@ export function PublicProfile() {
   return (
     <article className="profile">
       <Link className="text-link" to="/explore">
-        العودة إلى دليل المواهب
+        العودة إلى دليل المودلز
       </Link>
       <div className="profile-heading">
         <h1>{p.name}</h1>
@@ -438,7 +332,7 @@ export function PublicProfile() {
           ))}
         </div>
         <aside>
-          <h2>عن الموهبة</h2>
+          <h2>عن المودل</h2>
           <p>{p.bio || "لم تُضف نبذة بعد."}</p>
           <h2>التخصصات</h2>
           <p>

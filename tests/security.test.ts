@@ -1,24 +1,16 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { Miniflare } from "miniflare";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { SqlDatabase, FileMedia } from "../api/storage";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { readFileSync, readdirSync } from "node:fs";
 import sharp from "sharp";
 import { convert } from "../scripts/migrate";
 import { jpegDimensions } from "../api/jpeg";
-vi.mock("@clerk/backend", () => ({
-  createClerkClient: () => ({
-    authenticateRequest: async (req: Request) => ({
-      toAuth: () => ({
-        userId:
-          /^Bearer test-(A|B|C|D|E|admin)$/.exec(
-            req.headers.get("Authorization") ?? "",
-          )?.[1] ?? null,
-      }),
-    }),
-  }),
-}));
 import { app, type Bindings } from "../api/index";
 import { ageAt, hasContact, normalize, profileInput } from "../src/shared";
-let mf: Miniflare, env: Bindings;
+let env: Bindings;
+const temp = mkdtempSync(join(tmpdir(), "saifi-security-"));
 const payload = {
   name: "موهبة تجريبية",
   bio: "بيانات اختبار معزولة",
@@ -27,7 +19,7 @@ const payload = {
   birthDate: "2000-06-10",
   heightCm: 180,
   weightKg: 74,
-  specialties: ["acting"],
+  specialties: ["model"],
   tags: ["voice"],
   version: 0,
 };
@@ -42,6 +34,7 @@ async function req(
     {
       method,
       headers: {
+        Origin: "https://test.invalid",
         ...(user ? { Authorization: `Bearer test-${user}` } : {}),
         ...(body ? { "Content-Type": "application/json" } : {}),
       },
@@ -51,18 +44,22 @@ async function req(
   );
 }
 beforeAll(async () => {
-  mf = new Miniflare({
-    modules: true,
-    script: 'export default {fetch(){return new Response("ok")}}',
-    compatibilityDate: "2026-08-06",
-    d1Databases: ["DB"],
-    r2Buckets: ["MEDIA"],
-  });
   env = {
-    DB: (await mf.getD1Database("DB")) as unknown as D1Database,
-    MEDIA: (await mf.getR2Bucket("MEDIA")) as unknown as R2Bucket,
+    DB: new SqlDatabase(join(temp, "app.sqlite")),
+    MEDIA: new FileMedia(join(temp, "media")),
     APP_ORIGIN: "https://test.invalid",
-    CLERK_SECRET_KEY: "test-only-mocked-sdk",
+    EMAIL_READY: true,
+    AUTH: {
+      api: {
+        getSession: async ({ headers }: { headers: Headers }) => {
+          const id = /^Bearer test-(A|B|C|D|E|admin)$/.exec(
+            headers.get("Authorization") ?? "",
+          )?.[1];
+          return id ? { user: { id, emailVerified: true } } : null;
+        },
+      },
+      handler: async () => new Response(null, { status: 404 }),
+    } as unknown as Bindings["AUTH"],
   };
   for (const file of readdirSync("migrations")
     .filter((f) => f.endsWith(".sql"))
@@ -78,7 +75,8 @@ beforeAll(async () => {
   }
 });
 afterAll(async () => {
-  await mf?.dispose();
+  env.DB.close();
+  rmSync(temp, { recursive: true, force: true });
 });
 describe("validation and boundaries", () => {
   it("rejects EXIF-bearing JPEGs and fake image bytes", async () => {
@@ -131,8 +129,8 @@ describe("validation and boundaries", () => {
     expect(hasContact("ممثل وأداء صوتي")).toBe(false);
   });
 });
-describe("real local D1 authorization, SDK identity mocked", () => {
-  it("rehearses migration twice into isolated D1 without duplicating rows", async () => {
+describe("real local SQLite authorization, session identity isolated", () => {
+  it("rehearses migration twice into isolated SQLite without duplicating rows", async () => {
     const r = convert(
       [
         {
@@ -157,7 +155,7 @@ describe("real local D1 authorization, SDK identity mocked", () => {
       ],
       {
         "source-owner": {
-          clerkUserId: "user_migration",
+          userId: "user_migration",
           verified: true,
           evidenceRef: "isolated-test-proof",
         },
@@ -168,12 +166,16 @@ describe("real local D1 authorization, SDK identity mocked", () => {
     expect(
       await env.DB.prepare(
         "SELECT COUNT(*) n FROM talent_profiles WHERE legacy_id='rehearsal'",
-      ).first("n"),
+      )
+        .first<{ n: number }>()
+        .then((r) => r?.n),
     ).toBe(1);
     expect(
       await env.DB.prepare(
         "SELECT status FROM talent_profiles WHERE legacy_id='rehearsal'",
-      ).first("status"),
+      )
+        .first<{ status: string }>()
+        .then((r) => r?.status),
     ).toBe("draft");
   });
   it("requires authentication for every private route", async () => {
@@ -236,7 +238,7 @@ describe("real local D1 authorization, SDK identity mocked", () => {
     await env.DB.prepare("UPDATE talent_profiles SET status='published'").run();
     for (const identity of [undefined, "A", "admin"]) {
       const response = await req(
-        "/talents?city=jeddah&gender=male&age=young&specialty=acting&tag=voice",
+        "/talents?city=jeddah&gender=male&age=young&specialty=model&tag=voice",
         identity,
       );
       expect(response.status).toBe(200);
@@ -310,7 +312,7 @@ describe("real local D1 authorization, SDK identity mocked", () => {
         prepare: () => {
           throw new Error("secret-database-detail");
         },
-      } as unknown as D1Database,
+      } as unknown as SqlDatabase,
     };
     const response = await app.request(
       "https://test.invalid/api/talents",
@@ -338,7 +340,10 @@ describe("real local D1 authorization, SDK identity mocked", () => {
         "https://test.invalid/api/private/assets",
         {
           method: "POST",
-          headers: { Authorization: "Bearer test-A" },
+          headers: {
+            Origin: "https://test.invalid",
+            Authorization: "Bearer test-A",
+          },
           body: form,
         },
         env,
@@ -393,6 +398,6 @@ describe("real local D1 authorization, SDK identity mocked", () => {
     expect(
       (await req(`/private/assets/${asset.id}`, "A", "DELETE")).status,
     ).toBe(200);
-    expect((await env.MEDIA.list()).objects).toHaveLength(0);
+    expect((await req(`/media/${asset.id}/card`)).status).toBe(404); // Bytes are retained briefly for consistent backups.
   });
 });

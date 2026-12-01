@@ -1,23 +1,21 @@
 import { it, expect } from "vitest";
-import { Miniflare } from "miniflare";
+import { SqlDatabase, FileMedia } from "../api/storage";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { cpus, totalmem } from "node:os";
 import { app, type Bindings } from "../api/index";
 it("measures bounded gallery reads against isolated 100 and 5000 row datasets", async () => {
-  const mf = new Miniflare({
-    modules: true,
-    script: 'export default {fetch(){return new Response("ok")}}',
-    compatibilityDate: "2026-08-06",
-    d1Databases: ["DB"],
-    r2Buckets: ["MEDIA"],
-  });
+  const temp = mkdtempSync(join(tmpdir(), "saifi-perf-"));
+  const env = {
+    DB: new SqlDatabase(join(temp, "app.sqlite")),
+    MEDIA: new FileMedia(join(temp, "media")),
+    APP_ORIGIN: "https://test.invalid",
+    EMAIL_READY: false,
+    AUTH: {} as Bindings["AUTH"],
+  } satisfies Bindings;
   try {
-    const env = {
-      DB: (await mf.getD1Database("DB")) as unknown as D1Database,
-      MEDIA: (await mf.getR2Bucket("MEDIA")) as unknown as R2Bucket,
-      APP_ORIGIN: "https://test.invalid",
-      CLERK_SECRET_KEY: "",
-    } satisfies Bindings;
     for (const file of readdirSync("migrations")
       .filter((x) => x.endsWith(".sql"))
       .sort())
@@ -53,7 +51,7 @@ it("measures bounded gallery reads against isolated 100 and 5000 row datasets", 
               "INSERT INTO talent_private(profile_id,birth_date) VALUES(?,?)",
             ).bind(`p${i}`, i % 3 ? "2000-01-01" : "2017-01-01"),
             env.DB.prepare(
-              "INSERT INTO talent_specialties(profile_id,specialty_id) VALUES(?,'acting')",
+              "INSERT INTO talent_specialties(profile_id,specialty_id) VALUES(?,'model')",
             ).bind(`p${i}`),
           );
         }
@@ -71,7 +69,7 @@ it("measures bounded gallery reads against isolated 100 and 5000 row datasets", 
       for (let i = 0; i < 60; i++) {
         const stamp = performance.now();
         const r = await app.request(
-          `https://test.invalid/api/talents?limit=12${i % 3 === 0 ? "&city=jeddah&gender=male&age=young&specialty=acting" : i % 3 === 1 ? "&q=test-000" : ""}`,
+          `https://test.invalid/api/talents?limit=12${i % 3 === 0 ? "&city=jeddah&gender=male&age=young&specialty=model" : i % 3 === 1 ? "&q=test-000" : ""}`,
           {},
           env,
         );
@@ -126,7 +124,7 @@ it("measures bounded gallery reads against isolated 100 and 5000 row datasets", 
         errors,
         averageResponseBytes: bytes / 60,
         queriesPerNonemptyPage: 4,
-        representativeD1Meta: stats.meta,
+        representativeSQLiteMeta: stats.meta,
         searchPlan: plan.results,
         progressiveReadLoad: load,
       });
@@ -143,7 +141,7 @@ it("measures bounded gallery reads against isolated 100 and 5000 row datasets", 
             memoryGiB: totalmem() / 2 ** 30,
             node: process.version,
             network:
-              "loopback Miniflare; Node Hono dispatch; no WAN, no provider authentication",
+              "in-process Node SQLite; no HTTP or WAN; excludes authentication",
             cache: "no-store",
             measuredAt: new Date().toISOString(),
           },
@@ -154,6 +152,7 @@ it("measures bounded gallery reads against isolated 100 and 5000 row datasets", 
       ),
     );
   } finally {
-    await mf.dispose();
+    env.DB.close();
+    rmSync(temp, { recursive: true, force: true });
   }
 }, 120000);

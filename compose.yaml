@@ -1,0 +1,24 @@
+services:
+  web:
+    image: ${SAIFI_IMAGE:?Set an immutable image tag or digest}
+    restart: unless-stopped
+    env_file: deploy.env
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /data
+      PORT: 8787
+    volumes:
+      - saifi_data:/data
+    ports:
+      - "127.0.0.1:8787:8787"
+    init: true
+    stop_grace_period: 30s
+    # Starting ceiling only; measure capacity on the destination host first.
+    mem_limit: 384m
+    cpus: 0.75
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  saifi_data:

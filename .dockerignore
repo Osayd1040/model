@@ -1,5 +1,13 @@
 *
+!package.json
+!package-lock.json
+!build/
+!build/**
 !dist/
 !dist/**
-!deploy/
-!deploy/nginx.conf
+!migrations/
+!migrations/**
+!scripts/
+!scripts/backup.mjs
+!scripts/restore.mjs
+!scripts/admin.mjs
