@@ -11,6 +11,11 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Directory, PublicProfile } from "./public";
 import "./style.css";
+import "@fontsource/tajawal/arabic-400.css";
+import "@fontsource/tajawal/arabic-500.css";
+import "@fontsource/tajawal/arabic-700.css";
+import { ThemeToggle } from "./theme";
+import { Icon } from "./icons";
 const Accounts = lazy(() => import("./accounts"));
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -55,7 +60,12 @@ function App() {
         </a>
         <header>
           <Link className="wordmark" to="/">
-            السيفي <span>جروب</span>
+            <span className="brand-frame" aria-hidden="true">
+              <Icon name="camera" size={22} />
+            </span>
+            <span className="brand-name">
+              السيفي <b>جروب</b>
+            </span>
           </Link>
           <nav aria-label="التنقل الرئيسي">
             <NavLink to="/" end>
@@ -64,9 +74,13 @@ function App() {
             <NavLink to="/explore">دليل المواهب</NavLink>
             <NavLink to="/account">حسابي</NavLink>
           </nav>
-          <Link className="button small" to="/dashboard">
-            أنشئ ملفك
-          </Link>
+          <div className="header-actions">
+            <ThemeToggle />
+            <Link className="button small" to="/dashboard">
+              <Icon name="plus" size={18} />
+              أنشئ ملفك
+            </Link>
+          </div>
         </header>
         <main id="main">
           <Suspense

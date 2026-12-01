@@ -2,6 +2,8 @@
 
 Arabic RTL talent directory rebuilt from the original static platform. React/TypeScript/Vite frontend; Hono API on Workers; Drizzle/D1 schema; private R2 media. Clerk is integrated conditionally and is **not production configured or verified**.
 
+The current design is light-first with locally bundled Tajawal, coordinated blue/mint/coral surfaces and a matching dark mode. Theme preference survives refresh without storing identity. See [current design and functional verification](docs/REDESIGN-VERIFICATION.md). The explicitly approved Easypanel project/service `saifi/web` exists but is not deployed; Cloudflare/account setup and source migration remain release gates.
+
 ## Local development
 
 Use Node 22.22+ (local verification used 22.20.0). Install with `npm ci`. Copy `.env.example` to `.env.local`, and place Worker secrets in ignored `.dev.vars`. Never put a secret in `VITE_*`.

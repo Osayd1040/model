@@ -1,170 +1,204 @@
 ---
 name: "السيفي جروب"
-description: "معرض مواهب عربي داكن وذهبي"
+description: "دليل مواهب عربي عصري، فاتح افتراضيًا مع وضع داكن متناسق"
 colors:
-  ink: "#121411"
-  surface: "#1c1f1a"
-  gold: "#d6bd83"
-  paper: "#f4f1e9"
-  muted: "#bcbfb3"
-  line: "#41453a"
-  danger: "#ffb4a8"
-  control: "#7b8171"
+  canvas: "#f7f8fc"
+  foreground: "#20263d"
+  surface: "#ffffff"
+  surface-soft: "#f1f3f9"
+  accent: "#4054cc"
+  accent-hover: "#3042ac"
+  accent-soft: "#edf1ff"
+  secondary: "#626b80"
+  border: "#e0e4ef"
+  control: "#858fa6"
+  danger: "#b83440"
+  mint: "#e6f4ed"
+  coral-soft: "#fff0ea"
+  coral: "#bf5436"
+  dark-canvas: "#111827"
+  dark-foreground: "#edf1fa"
+  dark-surface: "#1b2435"
+  dark-surface-soft: "#222e43"
+  dark-accent: "#a4b4ff"
+  dark-accent-hover: "#c5d0ff"
+  dark-accent-soft: "#263351"
+  dark-secondary: "#b7c1d5"
+  dark-border: "#35435b"
+  dark-control: "#8393af"
+  dark-danger: "#ffb3b7"
+  dark-mint: "#213b37"
+  dark-coral-soft: "#412c2d"
+  dark-coral: "#ffc4ad"
+  action-dark-text: "#141d35"
 typography:
   display:
-    fontFamily: 'Tahoma, "Segoe UI", Arial, sans-serif'
-    fontSize: "clamp(2rem, 4.5vw, 4rem)"
-    fontWeight: 500
-    lineHeight: 1.35
+    fontFamily: '"Tajawal", "Segoe UI", sans-serif'
+    fontSize: "clamp(2.5rem, 3.8vw, 3.4rem)"
+    fontWeight: 700
+    lineHeight: 1.25
+    letterSpacing: "-0.03em"
+  headline:
+    fontSize: "1.65rem"
+    fontWeight: 700
+  title:
+    fontSize: "1.1rem"
+    fontWeight: 700
+    lineHeight: 1.5
   body:
-    fontFamily: 'Tahoma, "Segoe UI", Arial, sans-serif'
+    fontFamily: '"Tajawal", "Segoe UI", sans-serif'
     fontSize: "16px"
-    lineHeight: 1.8
+    fontWeight: 400
+    lineHeight: 1.65
   label:
-    fontSize: "0.875rem"
+    fontSize: "0.95rem"
+    fontWeight: 500
 rounded:
-  field: "3px"
-  button: "4px"
+  badge: "6px"
+  chip: "8px"
+  field: "10px"
+  button: "12px"
+  compact-card: "14px"
+  card: "18px"
+  panel: "20px"
+  studio: "22px"
+  account: "24px"
+  hero: "28px"
 spacing:
   xs: "4px"
   sm: "8px"
   label: "12px"
   md: "16px"
+  panel: "20px"
   lg: "24px"
+  gutter: "28px"
   xl: "32px"
+  account: "36px"
+  hero: "44px"
   section: "48px"
-  hero: "64px"
+  account-margin: "64px"
 components:
   button-primary:
-    backgroundColor: "{colors.gold}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.surface}"
     rounded: "{rounded.button}"
-    padding: "0.6rem 1.2rem"
+    padding: "10px 18px"
   button-primary-hover:
-    backgroundColor: "{colors.paper}"
-  button-secondary:
-    backgroundColor: "transparent"
-    textColor: "{colors.paper}"
+    backgroundColor: "{colors.accent-hover}"
+  button-primary-dark:
+    backgroundColor: "{colors.dark-accent}"
+    textColor: "{colors.action-dark-text}"
     rounded: "{rounded.button}"
-    padding: "0.6rem 1.2rem"
+    padding: "10px 18px"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.accent}"
+    rounded: "{rounded.button}"
+    padding: "10px 18px"
   input:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.foreground}"
     rounded: "{rounded.field}"
     padding: "10px 12px"
   chip:
-    textColor: "{colors.paper}"
-    rounded: "{rounded.button}"
+    backgroundColor: "{colors.accent-soft}"
+    textColor: "{colors.accent}"
+    rounded: "{rounded.chip}"
     padding: "4px 12px"
   filter-panel:
     backgroundColor: "{colors.surface}"
-    padding: "24px"
-  advanced-summary:
-    textColor: "{colors.gold}"
-    rounded: "{rounded.field}"
-    padding: "8px 12px"
+    rounded: "{rounded.card}"
+    padding: "18px 20px"
+  filter-toggle:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.button}"
+    padding: "10px 18px"
+  talent-card:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.card}"
 ---
 
 # Design System: السيفي جروب
 
 ## Overview
 
-**Creative North Star: "معرض أعمال عربي هادئ"**
+**Creative North Star: "Modern creative portfolio index"**
 
-معرض أعمال عربي هادئ؛ الصور والبحث في أول شاشة، دون أقسام تسويقية طويلة. تطوير الهوية الداكنة والذهبية الحالية. الشعار معالجة نصية مؤقتة باسم «السيفي جروب».
+An approachable Arabic talent directory: simple, elegant and cheerful, with photography and useful search visible early. This user-authorized redesign replaces the rejected dark/gold identity. Light is default; coordinated slate and periwinkle dark mode retains the hierarchy and components.
 
-الصور الحقيقية المنشورة تحمل المحتوى. الذهب يحدد الأفعال والحالة النشطة، وتبقى الأسطح هادئة والقراءة واضحة. لا تُنشأ مواهب أو صور بديلة لتعبئة حالة الفراغ.
+The Arabic text wordmark and camera interface icon are temporary treatments, not an official logo. Editorial camera photography describes the creative discipline and never represents a registered talent.
 
 **Key Characteristics:**
-- Arabic RTL, visible keyboard focus and persistent navigation.
-- Restrained gold, dark tonal surfaces and real portfolio photography.
-- Compact search and progressively disclosed native filters.
+- Arabic RTL, locally bundled Tajawal and readable type.
+- Cool-white surfaces, cobalt actions, mint and coral specialty cues.
+- Rounded photographic cards, compact search and accessible progressive filters.
 
 ## Colors
 
-### Primary
+Frontmatter records actual light tokens and their dark-prefixed counterparts. CSS semantic properties remain the runtime source of truth: canvas maps to --background; mint to --mint-50; coral-soft to --coral-50. Other semantic names match CSS. Primary buttons use white text in light mode and action-dark-text in dark mode.
 
-Gold identifies primary actions, active navigation, emphasis and keyboard focus. Keep its use restrained against the gallery.
-
-### Neutral
-
-Ink is the page and field background. Surface (CSS `--stone`) separates filter panels and portrait wells. Paper carries primary text; muted (CSS `--gray`) carries secondary text. Line separates content; control identifies interactive boundaries. The reviewed control outline has contrast approximately 4.60 against ink and 4.14 against surface. Danger (CSS `--red`) identifies errors alongside explanatory text.
-
-Semantic aliases map background→ink, foreground→paper, accent→gold, secondary→muted, border→line, button-bg→accent and card-bg→surface. In the final CSS cascade, input-border resolves to control.
-
-**The Control Boundary Rule.** Quiet dividers separate content; stronger borders identify interactive fields and actions.
+Cobalt signals primary actions, active routes, selected specialties and focus. Soft periwinkle supports the hero and active states; mint and coral tint unselected specialty controls, and mint supports the join panel. These are navigation cues, never verification or publication badges. Danger accompanies explanatory text. Quiet borders separate surfaces; control borders identify fields and the filter disclosure.
 
 ## Typography
 
-The shared Arabic system stack is deliberate: Tahoma, Segoe UI, Arial, sans-serif. The initial implementation makes no external font request, reducing font-loading work; no custom or self-hosted typeface is shipped.
+Tajawal Arabic weights 400, 500 and 700 are bundled through @fontsource/tajawal. No remote font stylesheet is required. The shared fallback is Segoe UI, sans-serif. Body uses 16px/1.65; labels 0.95rem/500; card titles 1.1rem/1.5/700. Paragraphs cap at 70ch, hero copy at 46ch with 1.9 line height.
 
-Frontmatter captures the desktop display, body and label roles. Section headings use 1.5rem/500; card names use 1.1rem bold. Body line height is generous, paragraphs are capped at 70ch and intro copy at 55ch. Profile/workspace headings use 2.5rem, becoming 2rem on mobile. The mobile home heading is 2.4rem, compact directory heading 1.75rem and card name 1rem. The temporary wordmark is bold text with a regular gold span.
+Home display follows the frontmatter clamp, becoming 2.35rem at 767px. Directory headings are 2.2rem desktop and 1.8rem mobile; profile/workspace headings 2.4rem and 1.9rem. Section headings use 1.65rem, then 1.45rem mobile. Explore's secondary gallery heading is quieter: 1.15rem/500, then 1rem mobile. Long names wrap naturally.
 
 ## Layout
 
-The public container is capped at 1440px with 5vw gutters; workspace at 1040px and account form at 560px. Intro and profile layouts use a 2:1 split on desktop; join and form areas use equal columns. Spacing follows the frontmatter scale, with supporting observed 20px gaps and 40/56px padding.
+Main is capped at 1256px including 28px inline gutters, yielding 1200px content. Workspace caps at 1000px; account card at 540px. Desktop header is 88px high. At 767px, main gutters become 20px and header inline padding 16px; persistent navigation wraps to a second row. Theme control remains 44px square.
 
-Talent grids have four columns, becoming two at max-width 767px; row/column gaps change from 32px/20px to 24px/12px. Portraits reserve 4:5 proportions. Captions stack on mobile. Profile, join and form layouts collapse to one column. Galleries remain two columns. Mobile navigation stays visible on a second header row.
+Home uses a short two-column pale-blue studio panel with camera imagery. Mobile hides the camera image and uses one column. Explore uses a compact transparent intro. Specialty controls scroll horizontally with a mobile scroll hint.
 
-The final filter panel is block layout, overriding earlier grid declarations, including the 1100px grid rule. Name search stays visible. Five advanced selects use native details/summary, closed by default; their grid changes from five columns to two at max-width 767px. Mobile panels use 16px padding and compact intros 24px/16px block padding. The reviewed mobile portrait began around y=590 with test content; this is an observation, not a fixed positioning token or production-content guarantee.
+Talent grids have four columns, three at 1000px and two at 767px. Gaps are 24px desktop, 16px tablet and 16px by 12px mobile. Portrait wells reserve 4:5. Profile uses a 2:1 split, 1.6:1 tablet and one column mobile. Galleries normally have two columns; a single asset spans the whole gallery, uses contain sizing and caps at 800px high desktop, with no mobile height cap. Forms collapse from two columns to one on mobile.
 
-Use logical inline/block properties and Arabic DOM reading order. Verify widths 360, 390, 768 and 1280px. Buttons and navigation links target at least 44px; fields/selects are at least 48px high. Long names and metadata wrap.
+Name search stays visible. Final CSS makes the filter panel block layout containing a toolbar grid. Mobile search occupies the full toolbar row; disclosure follows. Advanced filter grid has five columns, three at 1000px and two at 767px. Use logical properties, Arabic DOM order and at least 44px controls; fields are at least 48px. Verify 360, 390, 768 and 1280px widths.
 
 ## Elevation & Depth
 
-No box shadows. Depth comes from tonal layering and quiet dividers. The image dialog uses an 85% black backdrop, capped at 94vw/94vh; its image is contained within 85vw/75vh.
+Borders and tonal surfaces provide structure. Hovered cards and the camera caption use a soft ambient shadow: 0 12px 34px rgba(35, 48, 93, 0.06), becoming rgba(0, 0, 0, 0.12) in dark mode. City tags use 0 3px 12px rgba(20, 30, 50, 0.08). Modal backdrop is rgba(10, 17, 35, 0.8).
 
-Button backgrounds transition over 180ms ease-out; portrait hover scales to 1.02 over 250ms ease-out. Reduced-motion preference disables transitions and animations and uses automatic scrolling. No decorative entrance animation is implemented.
+Buttons transition background, color and border over 180ms. Cards transition shadow and border over 200ms; portrait hover scales to 1.035 over 300ms ease-out. Reduced-motion disables transitions and animations and uses automatic scrolling.
 
 ## Shapes
 
-Fields and disclosure summaries use small corners; buttons and dialogs use slightly rounder corners, as recorded in frontmatter. Portrait wells remain rectangular and clip overflow. Controls use one-pixel strokes. Preserve the flat photograph-led composition.
+Use the frontmatter vocabulary: 10px fields, 12px buttons, 18px cards/filter panels, 20px profile/status/dialog panels, 24px account cards and 28px home hero. Mobile cards and filters use 14px; hero uses 22px. Borders are one pixel. Images clip within rounded containers; specialty badges use 6px corners.
 
 ## Components
 
-### Buttons
+### Buttons and focus
 
-Gold primary actions use bold dark text, changing to paper fill on hover. Outlined secondary actions use paper text and control borders, with a surface hover fill. Pending buttons are disabled with opacity 0.55 and wait cursor. Shared focus-visible is a 2px gold outline with 3px offset. No custom pressed transform is implemented.
+Primary actions use accent fill and 700-weight text. Secondary actions use accent text on surface. Generic buttons use foreground text, 500 weight and a quiet border; hover uses surface-soft and control border. Disabled buttons have opacity 0.5. Shared focus-visible is a 3px accent outline with 4px offset. Removable chips and mobile theme controls retain 44px targets.
 
-### Inputs / Fields
+### Fields and disclosure
 
-Muted labels remain visible above dark fields. Placeholders retain full opacity and never replace labels. Keep native select semantics, control borders, gold caret and shared focus outline. Error messages use danger text and explain recovery. Textareas resize vertically with 140px minimum height.
+Persistent labels sit above native fields. Search uses surface-soft, a control border and inline search icon. Other fields use surface fill. Placeholders retain full opacity. Textareas resize vertically with 140px minimum height. Errors explain recovery.
 
-### Navigation
+Advanced filters use a native **button** with aria-expanded and aria-controls="advanced-filters", controlling the grid's hidden attribute. Expanded state uses accent text/border and accent-soft fill. This is a button disclosure, not details/summary. Five native selects remain keyboard accessible. Name search debounces 350ms; URL parameters preserve filters and changes reset pagination. Result metadata uses a polite live region; active chips provide accessible removal text.
 
-Links are muted at rest, gold when active, and underlined on hover. Mobile navigation remains visible; the skip link appears on keyboard focus. Footer exactly: جميع الحقوق محفوظة © 2000 السيفي جروب
+### Navigation and theme
 
-### Chips
+Navigation remains visible, with accent text and a short active underline. A keyboard-visible skip link targets main content. The theme button labels its destination in Arabic and optionally persists saifi-theme. Light is used unless a dark preference was saved. Configured account-provider appearance follows the active palette and Tajawal.
 
-Active filters use outlined removable buttons with accessible removal labels and wrapping layout. Clear-all is an underlined gold action. Filter changes reset pagination; name search uses 350ms debounce and URL query parameters preserve state.
+### Cards and image dialog
 
-### Cards / Containers
+Cards link to real published profiles and show photography, name, city and specialties. First two directory images load eagerly, later images lazily; the first gets high fetch priority. Records without images show «لم تُضف صورة». Native showModal supplies modal focus behavior and Escape dismissal. Numbered triggers, talent-based alt text and visible «إغلاق الصورة» identify the interaction. Zoom images contain within 85vw/75vh (82vw mobile); dialog caps at 94vw/94vh.
 
-Flat linked talent cards contain a real 4:5 photograph, name, city and specialties. Photos cover the well; the first two directory images are eager, later images lazy, first image high priority. A real record without an image displays «لم تُضف صورة» rather than a fabricated portrait. Filter panels have surface fill and a quiet top border. Status notices use horizontal dividers.
+### States and truth
 
-### Advanced Filter Disclosure
+Loading uses status regions, failures alerts and retry actions. Empty states distinguish no published profiles from no matching results. Never invent talent to populate production. Browser-review fixtures are visibly marked synthetic, isolated and excluded from shipping content. Shipping raster provenance sidecars live in public/images.
 
-Native details/summary preserves keyboard interaction and expanded/collapsed state. Summary has a control border, gold text and shared focus outline. Closed filters preserve compact first-screen photo emphasis.
-
-### Image Dialog
-
-The gallery calls native showModal. Its accessible label is «عرض الصورة مكبرة»; numbered triggers and talent-based image alt text identify content. Native modal behavior contains focus, Escape closes, and focus returns to the trigger. Visible close action: «إغلاق الصورة».
-
-### Asynchronous States
-
-Loading uses a status region, failures an alert and retry action. Empty results distinguish unpublished content from unmatched filters and offer a relevant next step. Result metadata uses a polite live region. No placeholder talent fills empty production states. Private contacts remain visible only to the owner and authorized administrators. Provider authentication remains unconfigured pending deployment setup; visual review does not establish production approval.
+Private contacts remain available only to their owner and authorized administrators. Footer exactly: جميع الحقوق محفوظة © 2000 السيفي جروب. The targeted final interface review disposition is SHIP after all six findings were resolved and recaptured. This concerns the interface; account/provider readiness is separate. The user has no owned production domain or Cloudflare account. Provider signup/email production tests remain incomplete. Public local API/D1 connectivity was verified; that does not establish production readiness.
 
 ## Do's and Don'ts
 
-### Do:
-- Do preserve Arabic reading order, logical properties and visible keyboard focus.
-- Do use real published photographs and honest loading, error and empty states.
-- Do preserve the temporary text wordmark «السيفي جروب».
-- Do keep the footer exactly: جميع الحقوق محفوظة © 2000 السيفي جروب
-- Do use clear formal Arabic explaining failure and next action.
-
-### Don't:
-- Don't fabricate talent, assets, success claims or verification.
-- Don't introduce a replacement logo, decorative marketing sections or a new color identity.
-- Don't hide field labels or rely on color alone for controls and errors.
-- Don't expose private contact information in public profiles.
+- **Do** preserve Arabic RTL, Tajawal, visible focus and 44px controls.
+- **Do** keep light default and update both semantic palettes together.
+- **Do** keep real work, useful search, honest states and private-data boundaries central.
+- **Do** preserve the exact footer and temporary wordmark treatment.
+- **Don't** restore the rejected dark/gold world or present the camera icon as an official logo.
+- **Don't** turn specialty colors into verification claims.
+- **Don't** fabricate profiles, success claims or production account readiness.
+- **Don't** replace the accessible button disclosure with details/summary or hide labels.

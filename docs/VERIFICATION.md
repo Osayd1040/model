@@ -1,5 +1,7 @@
 # Verification — 2026-12-01
 
+Historical first-rebuild report. For the current light-first/dark-mode implementation,40 Vitest/16 Playwright checks and later authorized Easypanel preparation, see [REDESIGN-VERIFICATION.md](REDESIGN-VERIFICATION.md).
+
 This is an implemented rebuild with local verification and deployment gates still open. It is **not a launched production replacement**. No live Clerk signup/email test, real source migration, cloud resource creation, image publication, Docker engine run or Easypanel deployment has been completed.
 
 ## Source inspection

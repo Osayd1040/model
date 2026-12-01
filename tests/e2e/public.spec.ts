@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 const lookups = {
   cities: [
     { id: "jeddah", name: "جدة" },
@@ -21,11 +21,6 @@ const talent = {
   tags: ["voice"],
   assets: [{ id: "test-image", position: 0 }],
 };
-const pixel =
-  "data:image/svg+xml," +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="600"><rect width="480" height="600" fill="#444b40"/><text x="240" y="300" text-anchor="middle" fill="#f4f1e9" font-size="28">TEST FIXTURE</text></svg>',
-  );
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/lookups", (r) => r.fulfill({ json: lookups }));
   await page.route("**/api/talents?*", (r) =>
@@ -36,8 +31,8 @@ test.beforeEach(async ({ page }) => {
   );
   await page.route("**/api/media/**", (r) =>
     r.fulfill({
-      contentType: "image/svg+xml",
-      body: decodeURIComponent(pixel.split(",")[1]),
+      contentType: "image/jpeg",
+      body: readFileSync("tests/fixtures/portrait-0.jpg"),
     }),
   );
 });
@@ -141,3 +136,136 @@ test("public data treated as text, no HTML execution", async ({ page }) => {
   await expect(page.getByText("<img src=x onerror=alert(1)>")).toBeVisible();
   expect(await page.locator('img[src="x"]').count()).toBe(0);
 });
+test("theme defaults to light, persists and tolerates invalid preferences", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: "تفعيل الوضع الداكن" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "تفعيل الوضع الفاتح" }).click();
+  await page.evaluate(() => {
+    localStorage.setItem("saifi-theme", "undefined");
+    localStorage.setItem("models_app_user", "undefined");
+  });
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+for (const width of [360, 390, 768, 1280])
+  for (const theme of ["light", "dark"] as const)
+    test(`design preview ${theme} ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.addInitScript(
+        (t) => localStorage.setItem("saifi-theme", t),
+        theme,
+      );
+      const names = [
+        "نموذج عرض — مودل",
+        "نموذج عرض — تمثيل",
+        "نموذج عرض — كاست",
+        "نموذج عرض — تصوير",
+        "نموذج عرض — إعلانات",
+        "نموذج عرض — موهبة",
+      ];
+      const items = names.map((name, i) => ({
+        ...talent,
+        id: `preview-${i}`,
+        name,
+        assets: [{ id: `preview-photo-${i}`, position: 0 }],
+      }));
+      await page.route("**/api/talents?*", (r) =>
+        r.fulfill({ json: { items, count: items.length, nextCursor: null } }),
+      );
+      await page.route("**/api/media/preview-photo-*/*", (r) => {
+        const i = Number(
+          /preview-photo-(\d+)/.exec(r.request().url())?.[1] ?? 0,
+        );
+        return r.fulfill({
+          contentType: "image/jpeg",
+          body: readFileSync(`tests/fixtures/portrait-${i}.jpg`),
+        });
+      });
+      for (const route of ["/", "/explore"]) {
+        await page.goto(route);
+        await expect(page.getByText(names[0], { exact: true })).toBeVisible();
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          await Promise.all(
+            [...document.images].map((img) => img.decode().catch(() => {})),
+          );
+          const note = document.createElement("div");
+          note.textContent =
+            "معاينة تصميم · الصور والملفات تجريبية وليست مواهب منشورة";
+          note.style.cssText =
+            "font-family:Tajawal,sans-serif;font-size:13px;padding:6px;text-align:center;background:var(--accent-soft);color:var(--accent)";
+          document.body.insertBefore(note, document.body.firstChild);
+        });
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        ).toBe(true);
+        await page.screenshot({
+          path: `../work/screenshots/v2-${route === "/" ? "home" : "gallery"}-${theme}-${width}.png`,
+          fullPage: true,
+        });
+      }
+      const themeControl = page.getByRole("button", {
+        name: theme === "light" ? "تفعيل الوضع الداكن" : "تفعيل الوضع الفاتح",
+      });
+      expect((await themeControl.boundingBox())!.height).toBeGreaterThanOrEqual(
+        44,
+      );
+      if (width === 360) {
+        const brand = await page.locator("header .wordmark").boundingBox();
+        const actions = await page.locator(".header-actions").boundingBox();
+        expect(Math.abs(brand!.y - actions!.y)).toBeLessThanOrEqual(8);
+      }
+      await page.goto("/explore?gender=female&age=young");
+      await page.getByText("فلاتر إضافية", { exact: true }).click();
+      await expect(
+        page.getByRole("combobox", { name: "المدينة", exact: true }),
+      ).toBeVisible();
+      expect(
+        (await page.locator(".chips button").first().boundingBox())!.height,
+      ).toBeGreaterThanOrEqual(44);
+      await page.screenshot({
+        path: `../work/screenshots/v2-filters-${theme}-${width}.png`,
+        fullPage: true,
+      });
+      for (const count of [390, 1280].includes(width) ? [1, 2, 4] : [1]) {
+        await page.route("**/api/talents/test-isolated", (r) =>
+          r.fulfill({
+            json: {
+              ...talent,
+              assets: Array.from({ length: count }, (_, i) => ({
+                id: `preview-photo-${i}`,
+                position: i,
+              })),
+            },
+          }),
+        );
+        await page.goto("/talent/test-isolated");
+        await expect(
+          page.getByRole("heading", { name: talent.name }),
+        ).toBeVisible();
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          await Promise.all(
+            [...document.images].map((img) => img.decode().catch(() => {})),
+          );
+        });
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        ).toBe(true);
+        await page.screenshot({
+          path: `../work/screenshots/v2-profile-${theme}-${width}-${count}.png`,
+          fullPage: true,
+        });
+      }
+    });

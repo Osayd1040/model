@@ -2,7 +2,7 @@
 
 ## Current state
 
-No cloud resources or Easypanel service have been provisioned. No production URL exists for this rebuild. Local repo branch: `rebuild/saifi-cloudflare`. Access checks reached the Easypanel login page and Vercel protection; no authenticated browser session was available. Existing server services have not been inspected internally or changed. The server address and administrative credentials intentionally do not appear in this public documentation.
+No Cloudflare resources have been provisioned. No production URL exists for this rebuild. Local repo branch: `rebuild/saifi-cloudflare`. A later connected browser exposed an authorized Easypanel session. With explicit owner approval, project `saifi` and App service `web` were created; the service remains at source initialization, with no image/source uploaded and no deployment or running frontend container. Existing automation services were not changed. The server address and administrative credentials intentionally do not appear in this public documentation. The owner confirms no owned domain or Cloudflare account is available yet.
 
 ## Prerequisites
 

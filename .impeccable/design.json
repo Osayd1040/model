@@ -1,27 +1,80 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T16:30:02.1279069Z",
+  "generatedAt": "2026-12-01T18:09:21.981Z",
   "title": "Design System: السيفي جروب",
   "extensions": {
-    "shadows": [],
-    "motion": [
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Cobalt"
+      },
+      "dark-accent": {
+        "role": "primary",
+        "displayName": "Periwinkle"
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Cool white"
+      },
+      "dark-canvas": {
+        "role": "neutral",
+        "displayName": "Slate"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Tajawal display",
+        "purpose": "Home hero; responsive size documented in Layout."
+      }
+    },
+    "shadows": [
       {
-        "name": "button-background",
-        "value": "background 0.18s ease-out",
-        "purpose": "Hover fill."
+        "name": "ambient-light",
+        "value": "0 12px 34px rgba(35, 48, 93, 0.06)",
+        "purpose": "Card hover and editorial caption."
       },
       {
-        "name": "portrait-hover",
-        "value": "transform 0.25s ease-out",
-        "purpose": "Portrait scales to 1.02."
+        "name": "ambient-dark",
+        "value": "0 12px 34px rgba(0, 0, 0, 0.12)",
+        "purpose": "Dark ambient elevation."
+      },
+      {
+        "name": "city-tag",
+        "value": "0 3px 12px rgba(20, 30, 50, 0.08)",
+        "purpose": "City label over photography."
+      }
+    ],
+    "motion": [
+      {
+        "name": "button",
+        "value": "background 0.18s, color 0.18s, border-color 0.18s",
+        "purpose": "Control transitions."
+      },
+      {
+        "name": "card",
+        "value": "box-shadow 0.2s, border-color 0.2s",
+        "purpose": "Card hover."
+      },
+      {
+        "name": "portrait",
+        "value": "transform 0.3s ease-out",
+        "purpose": "Hover scale 1.035."
       },
       {
         "name": "reduced-motion",
-        "value": "transition: none !important; animation: none !important; scroll-behavior: auto !important",
-        "purpose": "Applied with prefers-reduced-motion: reduce."
+        "value": "animation: none !important; transition: none !important; scroll-behavior: auto !important",
+        "purpose": "prefers-reduced-motion: reduce."
       }
     ],
     "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1500px"
+      },
+      {
+        "name": "tablet",
+        "value": "1000px"
+      },
       {
         "name": "mobile",
         "value": "767px"
@@ -32,86 +85,75 @@
     {
       "name": "Primary Button",
       "kind": "button",
-      "description": "Primary action.",
-      "html": "<button class=\"ds-primary\" dir=\"rtl\">أنشئ ملف موهبتك</button>",
-      "css": ".ds-primary{font:700 16px Tahoma,\"Segoe UI\",Arial,sans-serif;min-height:44px;padding:.6rem 1.2rem;border:1px solid var(--gold,#d6bd83);border-radius:4px;background:var(--gold,#d6bd83);color:var(--ink,#121411);cursor:pointer;transition:background .18s ease-out}.ds-primary:hover{background:var(--paper,#f4f1e9)}.ds-primary:focus-visible{outline:2px solid var(--gold,#d6bd83);outline-offset:3px}.ds-primary:disabled{opacity:.55;cursor:wait}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}",
-      "refersTo": "button-primary"
-    },
-    {
-      "name": "Secondary Button",
-      "kind": "button",
-      "description": "Retry or pagination.",
-      "html": "<button class=\"ds-secondary\" dir=\"rtl\">إعادة المحاولة</button>",
-      "css": ".ds-secondary{font:16px Tahoma,\"Segoe UI\",Arial,sans-serif;min-height:44px;padding:.6rem 1.2rem;border:1px solid var(--control,#7b8171);border-radius:4px;background:transparent;color:var(--paper,#f4f1e9);cursor:pointer;transition:background .18s ease-out}.ds-secondary:hover{background:var(--stone,#1c1f1a)}.ds-secondary:focus-visible{outline:2px solid var(--gold,#d6bd83);outline-offset:3px}.ds-secondary:disabled{opacity:.55;cursor:wait}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}",
-      "refersTo": "button-secondary"
+      "refersTo": "button-primary",
+      "description": "Primary action. Semantic colors and color-scheme inherit through the shadow DOM for both themes.",
+      "html": "<div class=\"ds-theme\" dir=\"rtl\"><a class=\"ds-primary\" href=\"#\">أنشئ ملف موهبتك</a></div>",
+      "css": ".ds-primary{box-sizing:border-box;font-family:Tajawal,\"Segoe UI\",sans-serif;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border:1px solid transparent;border-radius:12px;background:var(--button-bg,#4054cc);color:light-dark(#fff,#141d35);font-size:16px;font-weight:700;text-decoration:none;transition:background .18s}.ds-primary:hover{background:var(--accent-hover,#3042ac)}:focus-visible{outline:3px solid var(--accent,#4054cc);outline-offset:4px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}"
     },
     {
       "name": "Search Field",
       "kind": "input",
-      "description": "Persistent native field label.",
-      "html": "<label class=\"ds-label\" dir=\"rtl\">الاسم المهني<input class=\"ds-input\" type=\"search\" placeholder=\"ابحث ببداية الاسم…\"></label>",
-      "css": ".ds-label{display:flex;flex-direction:column;gap:8px;font:14px Tahoma,\"Segoe UI\",Arial,sans-serif;color:var(--gray,#bcbfb3)}.ds-input{font:16px Tahoma,\"Segoe UI\",Arial,sans-serif;min-height:48px;padding:10px 12px;border:1px solid var(--control,#7b8171);border-radius:3px;background:var(--ink,#121411);color:var(--paper,#f4f1e9);caret-color:var(--gold,#d6bd83)}.ds-input::placeholder{color:var(--gray,#bcbfb3);opacity:1}.ds-input:focus-visible{outline:2px solid var(--gold,#d6bd83);outline-offset:3px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}",
-      "refersTo": "input"
-    },
-    {
-      "name": "Filter Chip",
-      "kind": "chip",
-      "description": "Active removable filter.",
-      "html": "<button class=\"ds-chip\" dir=\"rtl\" aria-label=\"إزالة الفلتر\">المدينة ×</button>",
-      "css": ".ds-chip{font:16px Tahoma,\"Segoe UI\",Arial,sans-serif;min-height:44px;padding:4px 12px;border:1px solid var(--control,#7b8171);border-radius:4px;background:transparent;color:var(--paper,#f4f1e9);cursor:pointer}.ds-chip:hover{background:var(--stone,#1c1f1a)}.ds-chip:focus-visible{outline:2px solid var(--gold,#d6bd83);outline-offset:3px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}",
-      "refersTo": "chip"
-    },
-    {
-      "name": "Filter Panel",
-      "kind": "card",
-      "description": "Flat tonal search container.",
-      "html": "<section class=\"ds-panel\" dir=\"rtl\">البحث والتصفية</section>",
-      "css": ".ds-panel{padding:24px;border-top:1px solid var(--line,#41453a);background:var(--stone,#1c1f1a);color:var(--paper,#f4f1e9);font:16px Tahoma,\"Segoe UI\",Arial,sans-serif}@media(max-width:767px){.ds-panel{padding:16px}}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}",
-      "refersTo": "filter-panel"
+      "refersTo": "input",
+      "description": "Persistent label, control border and native search semantics.",
+      "html": "<label class=\"ds-label\" dir=\"rtl\">الاسم المهني<input type=\"search\" placeholder=\"ابحث ببداية الاسم…\"></label>",
+      "css": ".ds-label{box-sizing:border-box;font-family:Tajawal,\"Segoe UI\",sans-serif;display:flex;flex-direction:column;gap:8px;font-size:.95rem;font-weight:500;color:var(--secondary,#626b80)}.ds-label input{box-sizing:border-box;font-family:Tajawal,\"Segoe UI\",sans-serif;width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--control,#858fa6);border-radius:10px;background:var(--surface-soft,#f1f3f9);color:var(--foreground,#20263d);font-size:16px}.ds-label input::placeholder{color:var(--secondary,#626b80);opacity:1}:focus-visible{outline:3px solid var(--accent,#4054cc);outline-offset:4px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}"
     },
     {
       "name": "Advanced Filters",
       "kind": "custom",
-      "description": "Native disclosure states.",
-      "html": "<details class=\"ds-advanced\" dir=\"rtl\"><summary>فلاتر إضافية</summary><p>المدينة · التخصص · الجنس · الفئة العمرية · مهارة أو هواية</p></details>",
-      "css": ".ds-advanced{font:16px Tahoma,\"Segoe UI\",Arial,sans-serif;color:var(--paper,#f4f1e9)}.ds-advanced summary{cursor:pointer;min-height:44px;padding:8px 12px;border:1px solid var(--control,#7b8171);border-radius:3px;color:var(--gold,#d6bd83);width:fit-content}.ds-advanced summary:focus-visible{outline:2px solid var(--gold,#d6bd83);outline-offset:3px}.ds-advanced p{margin-top:20px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}",
-      "refersTo": "advanced-summary"
+      "refersTo": "filter-toggle",
+      "description": "Expanded static preview of the accessible button disclosure. React toggles aria-expanded and the controlled grid hidden attribute at runtime.",
+      "html": "<section class=\"ds-filters\" dir=\"rtl\"><button type=\"button\" aria-expanded=\"true\" aria-controls=\"ds-advanced\">فلاتر إضافية</button><div id=\"ds-advanced\"><label>المدينة<select><option>الكل</option></select></label></div></section>",
+      "css": ".ds-filters{box-sizing:border-box;font-family:Tajawal,\"Segoe UI\",sans-serif;color:var(--foreground,#20263d)}.ds-filters button{box-sizing:border-box;font-family:Tajawal,\"Segoe UI\",sans-serif;min-height:48px;padding:10px 18px;border:1px solid var(--accent,#4054cc);border-radius:12px;background:var(--accent-soft,#edf1ff);color:var(--accent,#4054cc);font-size:16px;cursor:pointer}.ds-filters div{margin-top:20px;padding-top:20px;border-top:1px solid var(--border,#e0e4ef)}.ds-filters label{display:flex;flex-direction:column;gap:8px}.ds-filters select{box-sizing:border-box;font-family:Tajawal,\"Segoe UI\",sans-serif;min-height:48px;border:1px solid var(--control,#858fa6);border-radius:10px;padding:10px 12px;background:var(--surface,#fff);color:var(--foreground,#20263d);font-size:16px}:focus-visible{outline:3px solid var(--accent,#4054cc);outline-offset:4px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}"
     },
     {
-      "name": "Navigation",
-      "kind": "nav",
-      "description": "Persistent active-route text navigation.",
-      "html": "<nav class=\"ds-nav\" dir=\"rtl\"><a href=\"#\" aria-current=\"page\">المواهب</a><a href=\"#\">عن المجموعة</a></nav>",
-      "css": ".ds-nav{display:flex;gap:24px;font:16px Tahoma,\"Segoe UI\",Arial,sans-serif}.ds-nav a{display:flex;align-items:center;min-height:44px;color:var(--gray,#bcbfb3);text-decoration:none;text-underline-offset:.3em}.ds-nav a[aria-current]{color:var(--gold,#d6bd83)}.ds-nav a:hover{text-decoration:underline}.ds-nav a:focus-visible{outline:2px solid var(--gold,#d6bd83);outline-offset:3px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}"
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Removable filter with a 44px target.",
+      "html": "<button class=\"ds-chip\" dir=\"rtl\" aria-label=\"إزالة فلتر المدينة\">المدينة ×</button>",
+      "css": ".ds-chip{box-sizing:border-box;font-family:Tajawal,\"Segoe UI\",sans-serif;min-height:44px;padding:4px 12px;border:0;border-radius:8px;background:var(--accent-soft,#edf1ff);color:var(--accent,#4054cc);font-size:.85rem;cursor:pointer}:focus-visible{outline:3px solid var(--accent,#4054cc);outline-offset:4px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}"
+    },
+    {
+      "name": "Filter Panel",
+      "kind": "card",
+      "refersTo": "filter-panel",
+      "description": "Rounded tonal search container.",
+      "html": "<section class=\"ds-panel\" dir=\"rtl\">البحث والتصفية</section>",
+      "css": ".ds-panel{box-sizing:border-box;font-family:Tajawal,\"Segoe UI\",sans-serif;padding:18px 20px;border:1px solid var(--border,#e0e4ef);border-radius:18px;background:var(--surface,#fff);color:var(--foreground,#20263d);font-size:16px}@media(max-width:767px){.ds-panel{padding:14px;border-radius:14px}}:focus-visible{outline:3px solid var(--accent,#4054cc);outline-offset:4px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}"
     }
   ],
   "narrative": {
-    "northStar": "معرض أعمال عربي هادئ",
-    "overview": "معرض أعمال عربي هادئ؛ الصور والبحث في أول شاشة، دون أقسام تسويقية طويلة. تطوير الهوية الداكنة والذهبية الحالية. الشعار معالجة نصية مؤقتة باسم «السيفي جروب».\n\nالصور الحقيقية المنشورة تحمل المحتوى. الذهب يحدد الأفعال والحالة النشطة، وتبقى الأسطح هادئة والقراءة واضحة. لا تُنشأ مواهب أو صور بديلة لتعبئة حالة الفراغ.",
+    "northStar": "Modern creative portfolio index",
+    "overview": "An approachable Arabic talent directory: simple, elegant and cheerful. Light is default with coordinated slate and periwinkle dark mode. The rejected dark/gold identity is replaced.",
     "keyCharacteristics": [
-      "Arabic RTL, visible keyboard focus and persistent navigation.",
-      "Restrained gold, dark tonal surfaces and real portfolio photography.",
-      "Compact search and progressively disclosed native filters."
+      "Arabic RTL and locally bundled Tajawal 400/500/700.",
+      "Cobalt actions with mint and coral specialty cues.",
+      "Rounded photographic cards and accessible button disclosure."
     ],
     "rules": [
       {
-        "name": "The Control Boundary Rule",
-        "body": "Quiet dividers separate content; stronger borders identify interactive fields and actions.",
+        "name": "Product truth",
+        "body": "Specialty colors are navigation cues, never verification or publication claims.",
+        "section": "colors"
+      },
+      {
+        "name": "Paired themes",
+        "body": "Update both semantic palettes together; light is default.",
         "section": "colors"
       }
     ],
     "dos": [
-      "Do preserve Arabic reading order, logical properties and visible keyboard focus.",
-      "Do use real published photographs and honest loading, error and empty states.",
-      "Do preserve the temporary text wordmark «السيفي جروب».",
-      "Do keep the footer exactly: جميع الحقوق محفوظة © 2000 السيفي جروب",
-      "Do use clear formal Arabic explaining failure and next action."
+      "Do preserve visible focus and 44px controls.",
+      "Do use real published work and honest states.",
+      "Do preserve the footer exactly: جميع الحقوق محفوظة © 2000 السيفي جروب",
+      "Do retain raster provenance and isolate synthetic review fixtures."
     ],
     "donts": [
-      "Don't fabricate talent, assets, success claims or verification.",
-      "Don't introduce a replacement logo, decorative marketing sections or a new color identity.",
-      "Don't hide field labels or rely on color alone for controls and errors.",
-      "Don't expose private contact information in public profiles."
+      "Do not restore the rejected dark/gold identity.",
+      "Do not expose private contacts publicly.",
+      "Do not claim production account readiness from visual or local API review.",
+      "Do not replace button disclosure with details/summary."
     ]
   }
 }

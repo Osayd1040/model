@@ -12,10 +12,12 @@ import {
 } from "react";
 import { Link, useLocation } from "react-router";
 import { request } from "./api";
+import { useActiveTheme } from "./theme";
 const Dashboard = lazy(() => import("./dashboard"));
 const Admin = lazy(() => import("./admin"));
 type Area = "dashboard" | "admin" | "account";
 export default function Accounts({ area = "account" }: { area?: Area }) {
+  const theme = useActiveTheme();
   const key = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
   if (!key)
     return (
@@ -34,6 +36,18 @@ export default function Accounts({ area = "account" }: { area?: Area }) {
     <ClerkProvider
       publishableKey={key}
       localization={arSA}
+      appearance={{
+        variables: {
+          colorPrimary: theme === "dark" ? "#a4b4ff" : "#4054cc",
+          colorBackground: theme === "dark" ? "#1b2435" : "#ffffff",
+          colorForeground: theme === "dark" ? "#edf1fa" : "#20263d",
+          colorInput: theme === "dark" ? "#222e43" : "#ffffff",
+          colorInputForeground: theme === "dark" ? "#edf1fa" : "#20263d",
+          colorMutedForeground: theme === "dark" ? "#b7c1d5" : "#626b80",
+          fontFamily: "Tajawal, sans-serif",
+          borderRadius: "12px",
+        },
+      }}
       signInUrl="/account"
       signUpUrl="/account/sign-up"
       signInFallbackRedirectUrl="/dashboard"
