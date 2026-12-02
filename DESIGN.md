@@ -217,3 +217,15 @@ Private contacts remain available only to their owner and authorized administrat
 - **Don't** add general talent, acting or casting navigation to this models-only product.
 - **Don't** fabricate profiles, success claims or production account readiness.
 - **Don't** replace the accessible button disclosure with details/summary or hide labels.
+
+## Model and administrator workspaces (2026-12-02)
+
+Mode: Operate. Authenticated model home is an overview, not the marketing landing: greeting with saved professional name, private profile portrait, publication status, an owner-controlled availability switch and two real counts (profile views and portfolio photos). /account edits the saved profile; /dashboard redirects to personal home. An explicit account email in the session bar distinguishes accounts. The wordmark always goes to /, which resolves the authenticated role.
+
+Role data comes from /api/private/me. Models see home/directory/account; administrators see directory/admin only. Model forms are blocked for administrators on the server; admin APIs are blocked for models. Published reviews show read-only images and unpublish, with no approval checkboxes or repeat publish. All statuses and audit labels are Arabic.
+
+Availability uses a10px dot plus visible text: available #23734a (dark #78d8a6), busy uses danger. Existing profiles default to busy until the owner chooses availability. It is independent of publication and never resets approval. A128px circular portrait (112px mobile) uses an owner-selected portfolio asset. New photos use the existing private validated image pipeline and moderation. Public portraits require an approved asset and published profile.
+
+Overview rhythm:32px between groups,28px between portrait and greeting,24px around availability and stats. Statistics use actual persisted data; views start at0 when this feature is enabled and deduplicate a browser per profile per UTC day. Owner/admin visits are excluded. Daily dedup hashes retain no IP/contact data and expire after two days; total counts persist. Private workspace CSS is lazy-loaded with accounts so the public entry keeps its existing performance budget.
+
+Session disposal avoids aborting a fresh read during React effect replay. Private query clients remain bound to each session; final unmount/logout cancels and clears them. Fetch errors never render a blank new-profile form. Tests cover returning via wordmark, editor navigation and reload with saved values, role separation and publish-state transitions.

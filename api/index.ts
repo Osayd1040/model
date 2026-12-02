@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 import { bodyLimit } from "hono/body-limit";
+import { getCookie, setCookie } from "hono/cookie";
 import type { SqlDatabase, FileMedia } from "./storage";
 import type { LocalAuth } from "./auth";
 import { eq, sql } from "drizzle-orm";
@@ -107,7 +108,7 @@ app.get("/api/lookups", async (c) => {
   return c.json({ cities, specialties, tags });
 });
 const ageSQL = `(CAST(strftime('%Y','now') AS INTEGER) - CAST(substr(v.birth_date,1,4) AS INTEGER) - (strftime('%m-%d','now') < substr(v.birth_date,6,5)))`;
-const publicColumns = `p.id,p.name,p.bio,p.city_id AS cityId,p.gender,p.height_cm AS heightCm,p.weight_kg AS weightKg,${ageSQL} AS age`;
+const publicColumns = `p.id,p.name,p.bio,p.city_id AS cityId,p.gender,p.height_cm AS heightCm,p.weight_kg AS weightKg,p.availability,p.avatar_asset_id AS avatarAssetId,${ageSQL} AS age`;
 interface Row {
   id: string;
   name: string;
@@ -117,6 +118,8 @@ interface Row {
   age: number;
   heightCm: number | null;
   weightKg: number | null;
+  availability: string;
+  avatarAssetId: string | null;
   createdAt?: number;
 }
 async function decorate(env: Bindings, rows: Row[]) {
@@ -143,6 +146,12 @@ async function decorate(env: Bindings, rows: Row[]) {
     age: r.age,
     heightCm: r.heightCm,
     weightKg: r.weightKg,
+    availability: r.availability,
+    avatarAssetId: a.results.some(
+      (x) => x.id === r.avatarAssetId && x.profile_id === r.id,
+    )
+      ? r.avatarAssetId
+      : null,
     assets: a.results
       .filter((x) => x.profile_id === r.id)
       .map((x) => ({ id: x.id, position: x.position })),
@@ -269,6 +278,58 @@ app.all("/api/auth/*", (c) => {
 app.get("/api/account-status", (c) =>
   c.json({ emailReady: c.env.EMAIL_READY }),
 );
+// Count a browser at most once per published profile per UTC day. No IPs or contacts are retained.
+app.post("/api/talents/:id/visit", async (c) => {
+  if (c.req.header("Origin") !== c.env.APP_ORIGIN)
+    return c.json(fail("مصدر الطلب غير مسموح"), 403);
+  const p = c.env.DB.sqlite
+    .prepare(
+      "SELECT id,owner_id FROM talent_profiles WHERE id=? AND status='published'",
+    )
+    .get(c.req.param("id")) as { id: string; owner_id: string } | undefined;
+  if (!p) return c.notFound();
+  const session = await c.env.AUTH.api.getSession({
+    headers: c.req.raw.headers,
+  });
+  if (
+    session?.user &&
+    (session.user.id === p.owner_id ||
+      c.env.DB.sqlite
+        .prepare("SELECT 1 FROM admin_roles WHERE user_id=?")
+        .get(session.user.id))
+  )
+    return c.json({ recorded: false });
+  let visitor = getCookie(c, "saifi-visitor-id");
+  if (!visitor || !/^[a-f0-9-]{36}$/.test(visitor)) {
+    visitor = crypto.randomUUID();
+    setCookie(c, "saifi-visitor-id", visitor, {
+      httpOnly: true,
+      secure: c.env.APP_ORIGIN.startsWith("https:"),
+      sameSite: "Lax",
+      path: "/",
+      maxAge: 86400,
+    });
+  }
+  const day = Math.floor(now() / 86400000);
+  const hash = Buffer.from(
+    await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(`${visitor}:${p.id}:${day}`),
+    ),
+  ).toString("hex");
+  const results = await c.env.DB.batch([
+    c.env.DB.prepare(
+      "INSERT OR IGNORE INTO profile_visit_days(profile_id,visitor_hash,day) SELECT id,?,? FROM talent_profiles WHERE id=? AND status='published'",
+    ).bind(hash, day, p.id),
+    c.env.DB.prepare(
+      "UPDATE talent_profiles SET view_count=view_count+1 WHERE id=? AND changes()=1",
+    ).bind(p.id),
+    c.env.DB.prepare("DELETE FROM profile_visit_days WHERE day < ?").bind(
+      day - 1,
+    ),
+  ]);
+  return c.json({ recorded: results[0].meta.changes === 1 });
+});
 app.use("/api/private/*", async (c, next) => {
   if (
     !["GET", "HEAD"].includes(c.req.method) &&
@@ -292,6 +353,16 @@ app.use("/api/private/*", async (c, next) => {
     .where(eq(s.adminRoles.userId, id))
     .get();
   c.set("identity", { id, admin: !!role });
+  if (
+    role &&
+    c.req.path !== "/api/private/me" &&
+    !c.req.path.startsWith("/api/private/admin/") &&
+    !(
+      c.req.method === "GET" &&
+      /^\/api\/private\/assets\/[^/]+\/(card|profile|zoom)$/.test(c.req.path)
+    )
+  )
+    return c.json(fail("حساب الإدارة مخصص لإدارة المنصة"), 403);
   await next();
 });
 async function own(c: { env: Bindings; get: (key: "identity") => Identity }) {
@@ -304,7 +375,7 @@ async function own(c: { env: Bindings; get: (key: "identity") => Identity }) {
 app.get("/api/private/me", (c) => c.json(c.get("identity")));
 app.get("/api/private/profile", async (c) => {
   const p = await own(c);
-  if (!p) return c.json({ profile: null });
+  if (!p) return c.json({ profile: null, contacts: null, assets: [] });
   const d = db(c);
   const [v, contacts, specialties, tags, assets] = await Promise.all([
     d
@@ -348,6 +419,41 @@ app.get("/api/private/profile", async (c) => {
     contacts,
     assets,
   });
+});
+app.put("/api/private/availability", async (c) => {
+  const parsed = z
+    .object({ availability: z.enum(["available", "busy"]) })
+    .strict()
+    .safeParse(await c.req.json());
+  if (!parsed.success) return c.json(fail("حالة التوفر غير صالحة"), 400);
+  const p = await own(c);
+  if (!p) return c.json(fail("أنشئ ملفك أولًا"), 404);
+  await db(c)
+    .update(s.profiles)
+    .set({ availability: parsed.data.availability })
+    .where(eq(s.profiles.id, p.id));
+  return c.json({ availability: parsed.data.availability });
+});
+app.put("/api/private/avatar", async (c) => {
+  const parsed = z
+    .object({ assetId: z.string().min(1).max(200) })
+    .strict()
+    .safeParse(await c.req.json());
+  if (!parsed.success) return c.json(fail("اختر صورة من ملفك"), 400);
+  const p = await own(c);
+  if (!p) return c.notFound();
+  const asset = await db(c)
+    .select()
+    .from(s.assets)
+    .where(eq(s.assets.id, parsed.data.assetId))
+    .get();
+  if (!asset || asset.profileId !== p.id)
+    return c.json(fail("الصورة ليست من ملفك"), 404);
+  await db(c)
+    .update(s.profiles)
+    .set({ avatarAssetId: asset.id })
+    .where(eq(s.profiles.id, p.id));
+  return c.json({ avatarAssetId: asset.id });
 });
 app.put("/api/private/profile", async (c) => {
   const input = profileInput.safeParse(await c.req.json());
@@ -464,10 +570,28 @@ app.put("/api/private/contacts", async (c) => {
 app.post("/api/private/submit", async (c) => {
   const p = await own(c);
   if (!p) return c.json(fail("أنشئ ملفك أولًا"), 404);
-  await db(c)
+  if (!["draft", "rejected"].includes(p.status))
+    return c.json(
+      fail(
+        p.status === "published"
+          ? "ملفك منشور بالفعل"
+          : "ملفك قيد المراجعة بالفعل",
+      ),
+      409,
+    );
+  const assets = await db(c)
+    .select()
+    .from(s.assets)
+    .where(eq(s.assets.profileId, p.id));
+  if (!assets.length)
+    return c.json(fail("أضف صورة واحدة على الأقل قبل إرسال الملف"), 400);
+  const submitted = await db(c)
     .update(s.profiles)
     .set({ status: "pending", updatedAt: now(), version: p.version + 1 })
-    .where(eq(s.profiles.id, p.id));
+    .where(sql`${s.profiles.id}=${p.id} AND ${s.profiles.version}=${p.version}`)
+    .returning({ id: s.profiles.id });
+  if (!submitted.length)
+    return c.json(fail("تغير الملف. أعد تحميله قبل إرساله."), 409);
   return c.json({ submitted: true });
 });
 app.post("/api/private/assets", async (c) => {
@@ -688,6 +812,11 @@ app.post("/api/private/admin/profiles/:id/review", async (c) => {
     .where(eq(s.profiles.id, id))
     .get();
   if (!p) return c.notFound();
+  if (p.version !== f.version)
+    return c.json(fail("تغير الملف أثناء المراجعة. أعد تحميله."), 409);
+  if (p.status === f.status) return c.json(fail("هذا القرار مطبق بالفعل"), 409);
+  if (f.status === "published" && p.status !== "pending")
+    return c.json(fail("النشر متاح للملفات المرسلة للمراجعة فقط"), 409);
   const assets = await d
     .select()
     .from(s.assets)

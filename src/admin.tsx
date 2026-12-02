@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type { PrivateCall } from "./accounts";
 import type { ContactInput } from "./shared";
+import { profileStatuses } from "./shared";
 import { PrivateImage } from "./dashboard";
 type Summary = { id: string; name: string; status: string; updatedAt: number };
 type Review = {
@@ -67,10 +68,12 @@ export default function Admin({ call }: { call: PrivateCall }) {
             {query.data.items.map((p) => (
               <li key={p.id}>
                 <span>
-                  {p.name} — {p.status}
+                  {p.name} — {profileStatuses[p.status] ?? p.status}
                 </span>
                 <button onClick={() => setSelected(p.id)}>
-                  مراجعة الملف والتواصل الخاص
+                  {p.status === "pending"
+                    ? "مراجعة الملف والتواصل الخاص"
+                    : "عرض الملف والتواصل الخاص"}
                 </button>
               </li>
             ))}
@@ -97,7 +100,17 @@ export default function Admin({ call }: { call: PrivateCall }) {
           {audit.data?.items.map((x) => (
             <li key={x.id}>
               <span>
-                {x.action} — {x.profileId}
+                {(
+                  {
+                    review_private: "عرض الملف الخاص",
+                    publication_published: "نشر الملف",
+                    publication_draft: "إلغاء النشر",
+                    publication_rejected: "طلب تعديل",
+                    "console:grant": "منح صلاحية الإدارة",
+                    "console:revoke": "إلغاء صلاحية الإدارة",
+                  } as Record<string, string>
+                )[x.action] ?? "عملية إدارية"}{" "}
+                — {x.profileId}
               </span>
               <time>{new Date(x.createdAt).toLocaleString("ar-SA")}</time>
             </li>
@@ -149,6 +162,7 @@ function ReviewPanel({ id, call }: { id: string; call: PrivateCall }) {
   return (
     <section aria-label="مراجعة الملف">
       <h2>{p.profile.name}</h2>
+      <p className="status">حالة الملف: {profileStatuses[p.profile.status]}</p>
       <p>{p.profile.bio}</p>
       <h3>تواصل خاص — لا يُنشر</h3>
       <dl className="private-data">
@@ -172,53 +186,80 @@ function ReviewPanel({ id, call }: { id: string; call: PrivateCall }) {
             </div>
           ))}
       </dl>
-      <fieldset disabled={pending}>
-        <legend>مراجعة الصور</legend>
-        <div className="asset-list">
-          {p.assets.map((a) => (
-            <div key={a.id}>
-              <PrivateImage id={a.id} call={call} />
-              <label>
-                <input
-                  type="checkbox"
-                  checked={reviewed.includes(a.id)}
-                  onChange={(e) =>
-                    setReviewed((r) =>
-                      e.target.checked
-                        ? [...r, a.id]
-                        : r.filter((x) => x !== a.id),
-                    )
-                  }
-                />
-                راجعت الصورة والخصوصية وحقوق النشر
-              </label>
-            </div>
-          ))}
-        </div>
-        <label>
-          <input
-            type="checkbox"
-            checked={approvedText}
-            onChange={(e) => setApprovedText(e.target.checked)}
-          />
-          راجعت البيانات العامة وموافقة صاحب الملف أو ولي الأمر عند الحاجة
-        </label>
-        <div className="actions">
-          <button
-            className="button"
-            disabled={
-              !approvedText ||
-              !p.assets.length ||
-              reviewed.length !== p.assets.length
-            }
-            onClick={() => void decide("published")}
-          >
-            نشر الملف
-          </button>
-          <button onClick={() => void decide("rejected")}>طلب تعديل</button>
-          <button onClick={() => void decide("draft")}>إلغاء النشر</button>
-        </div>
-      </fieldset>
+      {p.profile.status === "pending" ? (
+        <fieldset disabled={pending}>
+          <legend>مراجعة الصور</legend>
+          <div className="asset-list">
+            {p.assets.map((a) => (
+              <div key={a.id}>
+                <PrivateImage id={a.id} call={call} />
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={reviewed.includes(a.id)}
+                    onChange={(e) =>
+                      setReviewed((r) =>
+                        e.target.checked
+                          ? [...r, a.id]
+                          : r.filter((x) => x !== a.id),
+                      )
+                    }
+                  />
+                  راجعت الصورة والخصوصية وحقوق النشر
+                </label>
+              </div>
+            ))}
+          </div>
+          <label>
+            <input
+              type="checkbox"
+              checked={approvedText}
+              onChange={(e) => setApprovedText(e.target.checked)}
+            />
+            راجعت البيانات العامة وموافقة صاحب الملف أو ولي الأمر عند الحاجة
+          </label>
+          <div className="actions">
+            <button
+              className="button"
+              disabled={
+                !approvedText ||
+                !p.assets.length ||
+                reviewed.length !== p.assets.length
+              }
+              onClick={() => void decide("published")}
+            >
+              نشر الملف
+            </button>
+            <button onClick={() => void decide("rejected")}>طلب تعديل</button>
+          </div>
+        </fieldset>
+      ) : (
+        <section aria-label="حالة المراجعة">
+          <h3>صور الملف</h3>
+          <div className="asset-list">
+            {p.assets.map((a) => (
+              <div key={a.id}>
+                <PrivateImage id={a.id} />
+                <p>
+                  {a.approved
+                    ? "تمت الموافقة على الصورة"
+                    : "لم تُعتمد الصورة بعد"}
+                </p>
+              </div>
+            ))}
+          </div>
+          <p>
+            {p.profile.status === "published"
+              ? "هذا الملف منشور بالفعل. لا يحتاج إلى إعادة نشر ما لم يرسل المودل تعديلات جديدة للمراجعة."
+              : "لا توجد مراجعة جديدة مطلوبة حتى يرسل صاحب الملف تعديلاته."}
+          </p>
+          {p.profile.status === "published" && (
+            <button disabled={pending} onClick={() => void decide("draft")}>
+              إلغاء النشر
+            </button>
+          )}
+        </section>
+      )}
       {message && <p role="status">{message}</p>}
     </section>
   );

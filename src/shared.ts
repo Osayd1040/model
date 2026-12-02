@@ -74,6 +74,12 @@ export const contactInput = z
   .strict();
 export type ProfileInput = z.infer<typeof profileInput>;
 export type ContactInput = z.infer<typeof contactInput>;
+export const profileStatuses: Record<string, string> = {
+  draft: "مسودة",
+  pending: "قيد المراجعة",
+  published: "منشور",
+  rejected: "يحتاج تعديلًا",
+};
 export interface Talent {
   id: string;
   name: string;
@@ -83,6 +89,8 @@ export interface Talent {
   age: number;
   heightCm: number | null;
   weightKg: number | null;
+  availability?: "available" | "busy";
+  avatarAssetId?: string | null;
   specialties: string[];
   tags: string[];
   assets: { id: string; position: number }[];

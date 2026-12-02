@@ -3,7 +3,7 @@ import { SqlDatabase, FileMedia } from "../api/storage";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync } from "node:fs";
 import { cpus, totalmem } from "node:os";
 import { app, type Bindings } from "../api/index";
 it("measures bounded gallery reads against isolated 100 and 5000 row datasets", async () => {
@@ -16,14 +16,7 @@ it("measures bounded gallery reads against isolated 100 and 5000 row datasets", 
     AUTH: {} as Bindings["AUTH"],
   } satisfies Bindings;
   try {
-    for (const file of readdirSync("migrations")
-      .filter((x) => x.endsWith(".sql"))
-      .sort())
-      for (const q of readFileSync(`migrations/${file}`, "utf8")
-        .replace(/--> statement-breakpoint/g, "")
-        .split(/;\s*(?=(?:CREATE|INSERT|$))/i)
-        .filter((x) => x.trim()))
-        await env.DB.prepare(q).run();
+    env.DB.migrate();
     const output = [];
     for (const size of [100, 5000]) {
       const start = size === 100 ? 0 : 100;

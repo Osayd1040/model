@@ -10,11 +10,13 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { request } from "./api";
+import { useIdentity } from "./identity";
+import "./workspace.css";
 const Dashboard = lazy(() => import("./dashboard"));
 const Admin = lazy(() => import("./admin"));
-type Area = "dashboard" | "admin" | "account";
+type Area = "home" | "dashboard" | "admin" | "account";
 export default function Accounts({ area = "account" }: { area?: Area }) {
   const location = useLocation();
   const { data, isPending, error, refetch } = authClient.useSession();
@@ -36,6 +38,7 @@ export default function Accounts({ area = "account" }: { area?: Area }) {
 }
 function AccountForm() {
   const location = useLocation();
+  const navigate = useNavigate();
   const signup = location.pathname.includes("sign-up"),
     reset = location.pathname.includes("reset-password"),
     forgot = location.pathname.includes("forgot-password");
@@ -120,6 +123,7 @@ function AccountForm() {
           setSeconds(60);
         } else if (reset)
           setMessage("تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن.");
+        else navigate("/", { replace: true });
       }
     } catch {
       setError("تعذر الاتصال. تحقق من الشبكة ثم حاول مجددًا.");
@@ -261,6 +265,7 @@ function AccountForm() {
   );
 }
 function PrivateSession({ area }: { area: Area }) {
+  const identity = useIdentity();
   const client = useMemo(
     () =>
       new QueryClient({
@@ -280,13 +285,16 @@ function PrivateSession({ area }: { area: Area }) {
   const [leaving, setLeaving] = useState(false),
     [error, setError] = useState("");
   const busy = useRef(false),
-    requests = useRef(new AbortController());
+    lifecycle = useRef(0);
   useEffect(() => {
-    requests.current = new AbortController();
+    const generation = ++lifecycle.current;
     return () => {
-      requests.current.abort();
-      void client.cancelQueries();
-      client.clear();
+      // React StrictMode replays effects; only dispose a genuinely unmounted session.
+      queueMicrotask(() => {
+        if (lifecycle.current !== generation) return;
+        void client.cancelQueries();
+        client.clear();
+      });
     };
   }, [client]);
   async function logout() {
@@ -294,7 +302,6 @@ function PrivateSession({ area }: { area: Area }) {
     busy.current = true;
     setLeaving(true);
     setError("");
-    requests.current.abort();
     await client.cancelQueries();
     client.clear();
     try {
@@ -302,7 +309,6 @@ function PrivateSession({ area }: { area: Area }) {
       if (result.error) throw new Error("Logout failed");
       window.location.assign("/account");
     } catch {
-      requests.current = new AbortController();
       setError("تعذر تسجيل الخروج. أعد المحاولة.");
       setLeaving(false);
     } finally {
@@ -310,18 +316,39 @@ function PrivateSession({ area }: { area: Area }) {
     }
   }
   const call = useCallback(async <T,>(path: string, options?: RequestInit) => {
-    const signal = options?.signal
-      ? AbortSignal.any([options.signal, requests.current.signal])
-      : requests.current.signal;
-    signal.throwIfAborted();
-    return request<T>(path, { ...options, signal });
+    if (busy.current)
+      throw new DOMException("Session is closing", "AbortError");
+    return request<T>(path, options);
   }, []);
+  if (identity.pending) return <p role="status">جارٍ فتح حسابك…</p>;
+  if (identity.error)
+    return (
+      <div className="notice" role="alert">
+        تعذر التحقق من صلاحيات الحساب.{" "}
+        <button onClick={identity.refetch}>إعادة المحاولة</button>
+      </div>
+    );
+  if (identity.admin && area !== "admin")
+    return <Navigate replace to="/admin" />;
+  if (!identity.admin && area === "admin")
+    return (
+      <div className="notice" role="alert">
+        هذه المساحة للإدارة المخولة فقط. <Link to="/">العودة إلى حسابي</Link>
+      </div>
+    );
+  if (area === "dashboard") return <Navigate replace to="/" />;
   return (
     <QueryClientProvider client={client}>
       <section className="workspace">
-        <div className="workspace-nav">
-          <Link to="/dashboard">ملفي</Link>
-          <Link to="/admin">الإدارة</Link>
+        <div
+          className="workspace-nav"
+          aria-label={identity.admin ? "جلسة الإدارة" : "جلسة المودل"}
+        >
+          <span>
+            {identity.admin
+              ? "إدارة المنصة"
+              : `حساب المودل: ${identity.session?.user.email ?? identity.name}`}
+          </span>
           <button disabled={leaving} onClick={logout}>
             {leaving ? "جارٍ الخروج…" : "تسجيل خروج كامل"}
           </button>
@@ -336,7 +363,11 @@ function PrivateSession({ area }: { area: Area }) {
             {area === "admin" ? (
               <Admin call={call} />
             ) : (
-              <Dashboard call={call} />
+              <Dashboard
+                call={call}
+                overview={area === "home"}
+                accountName={identity.name}
+              />
             )}
           </Suspense>
         )}

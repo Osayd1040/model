@@ -19,6 +19,7 @@ import "@fontsource/tajawal/arabic-700.css";
 import { ThemeToggle } from "./theme";
 import { Icon } from "./icons";
 import { authClient } from "./auth-client";
+import { useIdentity } from "./identity";
 const Accounts = lazy(() => import("./accounts"));
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,6 +28,24 @@ const queryClient = new QueryClient({
   },
 });
 function Home() {
+  const identity = useIdentity();
+  if (identity.pending)
+    return (
+      <p className="notice" role="status">
+        جارٍ فتح حسابك…
+      </p>
+    );
+  if (identity.error)
+    return (
+      <div className="notice" role="alert">
+        تعذر التحقق من حسابك.{" "}
+        <button onClick={identity.refetch}>إعادة المحاولة</button>
+      </div>
+    );
+  if (identity.session) return <Accounts area="home" />;
+  return <PublicHome />;
+}
+function PublicHome() {
   const navigate = useNavigate();
   return (
     <section className="model-hero" aria-labelledby="home-title">
@@ -90,7 +109,9 @@ function Home() {
 }
 function Header() {
   const { pathname } = useLocation();
-  const { data, isPending } = authClient.useSession();
+  const identity = useIdentity();
+  const data = identity.session,
+    isPending = identity.pending;
   const browsing = pathname === "/explore" || pathname.startsWith("/talent/");
   const [visitor, setVisitor] = useState(() => {
     try {
@@ -108,7 +129,8 @@ function Header() {
       /* Browsing still works without storage. */
     }
   }, [browsing]);
-  const showNavigation = !!data || visitor || browsing;
+  const showNavigation =
+    !isPending && !identity.error && (!!data || visitor || browsing);
   return (
     <header className={showNavigation ? "has-navigation" : undefined}>
       <Link className="wordmark" to="/">
@@ -121,13 +143,18 @@ function Header() {
       </Link>
       {showNavigation && (
         <nav aria-label="التنقل الرئيسي">
-          {!data && (
+          {!identity.admin && (
             <NavLink to="/" end>
               الرئيسية
             </NavLink>
           )}
           <NavLink to="/explore">دليل المودلز</NavLink>
-          {data && <NavLink to="/account">حسابي</NavLink>}
+          {data &&
+            (identity.admin ? (
+              <NavLink to="/admin">لوحة الإدارة</NavLink>
+            ) : (
+              <NavLink to="/account">حسابي</NavLink>
+            ))}
         </nav>
       )}
       <div className="header-actions">
@@ -143,8 +170,12 @@ function Header() {
 }
 function PageContent() {
   const { pathname } = useLocation();
+  const { data } = authClient.useSession();
   return (
-    <main id="main" className={pathname === "/" ? "home-main" : undefined}>
+    <main
+      id="main"
+      className={pathname === "/" && !data ? "home-main" : undefined}
+    >
       <PageRoutes />
     </main>
   );

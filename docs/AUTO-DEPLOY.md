@@ -1,6 +1,6 @@
 # تحديثات GitHub التلقائية
 
-فرع الإنتاج: main. افتح Pull Request للتعديلات؛ الفروع وطلبات المراجعة تُختبر دون نشر. بعد دمج التعديل أو دفعه إلى main: typecheck → lint →42اختبارتكامل →build →19اختبارمتصفح →Docker build واختبارتشغيل384MiB/0.75CPU →نشرimage علىghcr.io/osayd1040/model بوسمين SHA وproduction →استدعاءwebhookالخدمةالمحددة →التحقق من/api/healthحتىتطابقrevisionمعنفسGitHubSHA.
+فرع الإنتاج: main. افتح Pull Request للتعديلات؛ الفروع وطلبات المراجعة تُختبر دون نشر. بعد دمج التعديل أو دفعه إلى main: typecheck → lint →42اختبارتكامل →build →23اختبارمتصفح →Docker build واختبارتشغيل384MiB/0.75CPU →نشرimage علىghcr.io/osayd1040/model بوسمين SHA وproduction →استدعاءwebhookالخدمةالمحددة →التحقق من/api/healthحتىتطابقrevisionمعنفسGitHubSHA.
 
 البناء في GitHub Actions وليس على VPS. EasyPanel يسحب الصورة الجاهزة ويعيد تشغيل saifi/web فقط. التخزين /data يبقىvolumeدائمًا؛ لا يحذفworkflowالحسابات أوالصور أوالأدوار. migrationsإضافيةومؤرخة؛ التغييراتغيرالمتوافقةتحتاجbackupوخطةنقلقبلالدمج.
 

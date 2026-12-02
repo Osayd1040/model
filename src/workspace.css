@@ -1,0 +1,97 @@
+/* Model home and role-specific workspaces. */
+.model-overview {
+  display: grid;
+  gap: 32px;
+}
+.model-welcome {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  padding-block: 24px;
+}
+.model-welcome h1 {
+  margin-bottom: 12px;
+  font-size: clamp(1.65rem, 3vw, 2.4rem);
+}
+.model-welcome p {
+  margin-bottom: 16px;
+}
+.model-avatar {
+  width: 128px;
+  height: 128px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+}
+.model-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.model-avatar p {
+  font-size: 0.85rem;
+  padding: 12px;
+  text-align: center;
+}
+.profile-photo-editor {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.availability-control {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.availability-control [role="alert"] {
+  flex-basis: 100%;
+  color: var(--danger);
+}
+.model-availability {
+  padding-block: 24px;
+  border-block: 1px solid var(--border);
+}
+.model-availability h2 {
+  margin-bottom: 16px;
+}
+.model-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0 0 16px;
+}
+.model-stats > div {
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.model-stats dt {
+  color: var(--secondary);
+}
+.model-stats dd {
+  font-size: 2rem;
+  margin: 8px 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 767px) {
+  .model-welcome {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .model-stats {
+    gap: 12px;
+  }
+  .model-avatar {
+    width: 112px;
+    height: 112px;
+  }
+}

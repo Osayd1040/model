@@ -44,6 +44,11 @@ export const profiles = sqliteTable(
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
     version: integer("version").notNull().default(1),
+    availability: text("availability", { enum: ["available", "busy"] })
+      .notNull()
+      .default("busy"),
+    avatarAssetId: text("avatar_asset_id"),
+    viewCount: integer("view_count").notNull().default(0),
   },
   (t) => [
     uniqueIndex("profiles_owner").on(t.ownerId),

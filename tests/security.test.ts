@@ -3,7 +3,7 @@ import { SqlDatabase, FileMedia } from "../api/storage";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readFileSync, readdirSync } from "node:fs";
+
 import sharp from "sharp";
 import { convert } from "../scripts/migrate";
 import { jpegDimensions } from "../api/jpeg";
@@ -61,18 +61,7 @@ beforeAll(async () => {
       handler: async () => new Response(null, { status: 404 }),
     } as unknown as Bindings["AUTH"],
   };
-  for (const file of readdirSync("migrations")
-    .filter((f) => f.endsWith(".sql"))
-    .sort()) {
-    const sql = readFileSync(`migrations/${file}`, "utf8").replace(
-      /--> statement-breakpoint/g,
-      "",
-    );
-    for (const statement of sql
-      .split(/;\s*(?=(?:CREATE|INSERT|$))/i)
-      .filter((x) => x.trim()))
-      await env.DB.prepare(statement).run();
-  }
+  env.DB.migrate();
 });
 afterAll(async () => {
   env.DB.close();
@@ -285,6 +274,9 @@ describe("real local SQLite authorization, session identity isolated", () => {
     const p = (await (await req("/private/profile", "A")).json()) as {
       profile: { id: string; version: number };
     };
+    env.DB.sqlite
+      .prepare("UPDATE talent_profiles SET status='pending' WHERE id=?")
+      .run(p.profile.id);
     expect(
       (
         await req(
@@ -365,6 +357,8 @@ describe("real local SQLite authorization, session identity isolated", () => {
     const p = (await (await req("/private/profile", "A")).json()) as {
       profile: { id: string; version: number };
     };
+    expect((await req("/private/submit", "A", "POST")).status).toBe(200);
+    p.profile.version += 1;
     expect(
       (
         await req(
@@ -386,6 +380,82 @@ describe("real local SQLite authorization, session identity isolated", () => {
       "cross-origin",
     );
     expect(publicImage.headers.get("Cache-Control")).toBe("no-store");
+    expect(
+      (
+        await req(
+          `/private/admin/profiles/${p.profile.id}/review`,
+          "admin",
+          "POST",
+          {
+            status: "published",
+            version: p.profile.version + 1,
+            reviewedAssets: [asset.id],
+          },
+        )
+      ).status,
+    ).toBe(409);
+    expect((await req("/private/submit", "A", "POST")).status).toBe(409);
+    expect(
+      (await req("/private/profile", "admin", "PUT", payload)).status,
+    ).toBe(403);
+    expect(
+      (await req("/private/avatar", "B", "PUT", { assetId: asset.id })).status,
+    ).toBe(404);
+    expect(
+      (await req("/private/avatar", "A", "PUT", { assetId: asset.id })).status,
+    ).toBe(200);
+    expect(
+      (
+        await req("/private/availability", "A", "PUT", {
+          availability: "available",
+        })
+      ).status,
+    ).toBe(200);
+    const saved = (await (await req("/private/profile", "A")).json()) as {
+      profile: {
+        status: string;
+        availability: string;
+        avatarAssetId: string;
+        viewCount: number;
+        name: string;
+      };
+    };
+    expect(saved.profile).toMatchObject({
+      status: "published",
+      availability: "available",
+      avatarAssetId: asset.id,
+      name: payload.name,
+    });
+    const publicProfile = (await (
+      await req(`/talents/${p.profile.id}`)
+    ).json()) as Record<string, unknown>;
+    expect(publicProfile).toMatchObject({
+      availability: "available",
+      avatarAssetId: asset.id,
+    });
+    expect(publicProfile).not.toHaveProperty("viewCount");
+    const visit = await req(
+      `/talents/${p.profile.id}/visit`,
+      undefined,
+      "POST",
+    );
+    expect(visit.status).toBe(200);
+    const cookie = visit.headers.get("set-cookie")!.split(";")[0];
+    await app.request(
+      `https://test.invalid/api/talents/${p.profile.id}/visit`,
+      {
+        method: "POST",
+        headers: { Origin: "https://test.invalid", Cookie: cookie },
+      },
+      env,
+    );
+    await req(`/talents/${p.profile.id}/visit`, "A", "POST");
+    await req(`/talents/${p.profile.id}/visit`, "admin", "POST");
+    const measured = (await (
+      await req("/private/profile", "A")
+    ).json()) as typeof saved;
+    expect(measured.profile.viewCount).toBe(1);
+    expect(measured.profile.name).toBe(payload.name);
     expect(
       (
         await req("/private/profile", "A", "PUT", {

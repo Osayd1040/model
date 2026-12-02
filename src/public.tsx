@@ -237,6 +237,14 @@ export function Directory() {
                 </div>
                 <div className="card-caption">
                   <h3>{talent.name}</h3>
+                  <span
+                    className={`availability ${talent.availability ?? "busy"}`}
+                  >
+                    <i aria-hidden="true" />
+                    {talent.availability === "available"
+                      ? "متوفر للعمل"
+                      : "مشغول حاليًا"}
+                  </span>
                   <span>{labelFor("city", talent.cityId)}</span>
                 </div>
                 <p>
@@ -283,6 +291,15 @@ export function PublicProfile() {
   const lookup = useLookups();
   const dialog = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  useEffect(() => {
+    if (!query.data?.id) return;
+    const controller = new AbortController();
+    void request(`/api/talents/${encodeURIComponent(query.data.id)}/visit`, {
+      method: "POST",
+      signal: controller.signal,
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [query.data?.id]);
   if (query.isPending)
     return (
       <div className="notice" role="status">
@@ -304,7 +321,20 @@ export function PublicProfile() {
         العودة إلى دليل المودلز
       </Link>
       <div className="profile-heading">
+        {p.avatarAssetId && (
+          <img
+            className="public-avatar"
+            src={media(p.avatarAssetId)}
+            alt={`الصورة الشخصية لـ${p.name}`}
+            width="96"
+            height="96"
+          />
+        )}
         <h1>{p.name}</h1>
+        <span className={`availability ${p.availability ?? "busy"}`}>
+          <i aria-hidden="true" />
+          {p.availability === "available" ? "متوفر للعمل" : "مشغول حاليًا"}
+        </span>
         <p>
           {lookup.data?.cities.find((x) => x.id === p.cityId)?.name} · {p.age}{" "}
           سنة · {p.gender === "male" ? "ذكر" : "أنثى"}

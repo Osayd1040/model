@@ -23,6 +23,15 @@ const talent = {
 };
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/auth/get-session", (r) => r.fulfill({ json: null }));
+  await page.route("**/api/private/me", (r) =>
+    r.fulfill({ json: { id: "isolated-user", admin: false } }),
+  );
+  await page.route("**/api/private/profile", (r) =>
+    r.fulfill({ json: { profile: null, contacts: null, assets: [] } }),
+  );
+  await page.route("**/api/talents/*/visit", (r) =>
+    r.fulfill({ json: { recorded: false } }),
+  );
   await page.route("**/api/lookups", (r) => r.fulfill({ json: lookups }));
   await page.route("**/api/talents?*", (r) =>
     r.fulfill({ json: { items: [talent], count: 1, nextCursor: null } }),
@@ -198,6 +207,230 @@ for (const width of [360, 390, 768, 1280])
       fullPage: true,
     });
   });
+for (const width of [390, 1280])
+  for (const theme of ["light", "dark"]) {
+    test(`model and admin workspaces remain separate ${theme} ${width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.addInitScript(
+        (t) => localStorage.setItem("saifi-theme", t),
+        theme,
+      );
+      let admin = false,
+        published = true;
+      const owned = {
+        profile: {
+          ...talent,
+          name: "مودل الاختبار",
+          birthDate: "2000-01-01",
+          status: "published",
+          availability: "busy",
+          avatarAssetId: "test-image",
+          viewCount: 0,
+          version: 2,
+        },
+        contacts: {
+          phone: "",
+          whatsapp: "",
+          email: "",
+          instagram: "",
+          tiktok: "",
+          other: "",
+        },
+        assets: [{ id: "test-image", position: 0, approved: true }],
+      };
+      await page.route("**/api/auth/get-session", (r) =>
+        r.fulfill({
+          json: {
+            session: {
+              id: admin ? "admin-session" : "model-session",
+              userId: admin ? "admin" : "model",
+              token: "isolated",
+              expiresAt: "2099-01-01T00:00:00Z",
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            },
+            user: {
+              id: admin ? "admin" : "model",
+              name: admin ? "إدارة الاختبار" : "مودل الاختبار",
+              email: admin ? "admin@example.invalid" : "model@example.invalid",
+              emailVerified: true,
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        }),
+      );
+      await page.route("**/api/private/me", (r) =>
+        r.fulfill({ json: { id: admin ? "admin" : "model", admin } }),
+      );
+      await page.route("**/api/private/profile", (r) =>
+        r.fulfill({ json: owned }),
+      );
+      await page.route("**/api/private/assets/test-image/card", (r) =>
+        r.fulfill({
+          contentType: "image/jpeg",
+          body: readFileSync("tests/fixtures/portrait-0.jpg"),
+        }),
+      );
+      await page.route("**/api/private/availability", (r) => {
+        owned.profile.availability = r.request().postDataJSON().availability;
+        return r.fulfill({
+          json: { availability: owned.profile.availability },
+        });
+      });
+      await page.goto("/");
+      await expect(
+        page.getByRole("heading", { name: "أهلًا وسهلًا، مودل الاختبار" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: "لوحة الإدارة" }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("link", { name: "الإدارة", exact: true }),
+      ).toHaveCount(0);
+      await page.getByRole("switch", { name: "متوفر للعمل" }).click();
+      await expect(
+        page.getByRole("switch", { name: "متوفر للعمل" }),
+      ).toHaveAttribute("aria-checked", "true");
+      await expect(page.getByText("حالة الملف: منشور")).toBeVisible();
+      await page.screenshot({
+        path: `../work/screenshots/workspace-model-home-${theme}-${width}.png`,
+        fullPage: true,
+        animations: "disabled",
+      });
+      await page.getByRole("link", { name: "تعديل ملفي", exact: true }).click();
+      await expect(page.getByLabel("الاسم المهني")).toHaveValue(
+        "مودل الاختبار",
+      );
+      await expect(
+        page.getByRole("button", { name: "ملفك منشور", exact: true }),
+      ).toBeDisabled();
+      await expect(page.getByLabel("إضافة صورة شخصية")).toBeVisible();
+      await page.locator("header .wordmark").click();
+      await expect(
+        page.getByRole("heading", { name: "أهلًا وسهلًا، مودل الاختبار" }),
+      ).toBeVisible();
+      await page
+        .getByRole("navigation")
+        .getByRole("link", { name: "حسابي" })
+        .click();
+      await expect(page.getByLabel("الاسم المهني")).toHaveValue(
+        "مودل الاختبار",
+      );
+      await page.reload();
+      await expect(page.getByLabel("الاسم المهني")).toHaveValue(
+        "مودل الاختبار",
+      );
+      await page.screenshot({
+        path: `../work/screenshots/workspace-model-editor-${theme}-${width}.png`,
+        fullPage: true,
+        animations: "disabled",
+      });
+      await page.goto("/admin");
+      await expect(page.getByRole("alert")).toContainText(
+        "هذه المساحة للإدارة المخولة فقط",
+      );
+      await expect(
+        page.getByRole("heading", { name: "مراجعة المودلز" }),
+      ).toHaveCount(0);
+      admin = true;
+      await page.route("**/api/private/admin/profiles", (r) =>
+        r.fulfill({
+          json: {
+            items: [
+              {
+                id: talent.id,
+                name: "مودل الاختبار",
+                status: published ? "published" : "pending",
+                updatedAt: Date.now(),
+              },
+            ],
+            nextCursor: null,
+          },
+        }),
+      );
+      await page.route("**/api/private/admin/profiles?*", (r) =>
+        r.fulfill({
+          json: {
+            items: [
+              {
+                id: talent.id,
+                name: "مودل الاختبار",
+                status: published ? "published" : "pending",
+                updatedAt: Date.now(),
+              },
+            ],
+            nextCursor: null,
+          },
+        }),
+      );
+      await page.route("**/api/private/admin/audit", (r) =>
+        r.fulfill({ json: { items: [] } }),
+      );
+      await page.route(`**/api/private/admin/profiles/${talent.id}`, (r) =>
+        r.fulfill({
+          json: {
+            profile: {
+              ...owned.profile,
+              status: published ? "published" : "pending",
+            },
+            contacts: owned.contacts,
+            assets: owned.assets,
+          },
+        }),
+      );
+      await page.route(
+        `**/api/private/admin/profiles/${talent.id}/review`,
+        (r) => {
+          published = true;
+          return r.fulfill({ json: { saved: true } });
+        },
+      );
+      await page.goto("/admin");
+      await expect(
+        page.getByRole("heading", { name: "مراجعة المودلز" }),
+      ).toBeVisible();
+      await expect(page.getByRole("link", { name: "حسابي" })).toHaveCount(0);
+      await expect(
+        page.getByRole("link", { name: "ملفي", exact: true }),
+      ).toHaveCount(0);
+      await page
+        .getByRole("button", { name: "عرض الملف والتواصل الخاص" })
+        .click();
+      await expect(
+        page.getByRole("button", { name: "نشر الملف", exact: true }),
+      ).toHaveCount(0);
+      await expect(page.getByRole("checkbox")).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: "إلغاء النشر" }),
+      ).toBeVisible();
+      await page.screenshot({
+        path: `../work/screenshots/workspace-admin-published-${theme}-${width}.png`,
+        fullPage: true,
+        animations: "disabled",
+      });
+      published = false;
+      await page.reload();
+      await page
+        .getByRole("button", { name: "مراجعة الملف والتواصل الخاص" })
+        .click();
+      await page
+        .getByRole("checkbox", { name: "راجعت الصورة والخصوصية وحقوق النشر" })
+        .check();
+      await page
+        .getByRole("checkbox", { name: /راجعت البيانات العامة/ })
+        .check();
+      await page
+        .getByRole("button", { name: "نشر الملف", exact: true })
+        .click();
+      await expect(
+        page.getByRole("button", { name: "نشر الملف", exact: true }),
+      ).toHaveCount(0);
+      await expect(page.getByText("حالة الملف: منشور")).toBeVisible();
+    });
+  }
 test("network error is separate from empty results", async ({ page }) => {
   await page.route("**/api/talents?*", (r) =>
     r.fulfill({ status: 500, json: { error: "تعذر الاتصال بقاعدة الاختبار" } }),

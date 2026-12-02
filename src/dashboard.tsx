@@ -8,11 +8,21 @@ import {
   profileInput,
   type ProfileInput,
   type ContactInput,
+  profileStatuses,
 } from "./shared";
 import { prepareImage } from "./images";
+import { Icon } from "./icons";
 type Asset = { id: string; position: number; approved: boolean };
 type Owned = {
-  profile: (ProfileInput & { id: string; status: string }) | null;
+  profile:
+    | (ProfileInput & {
+        id: string;
+        status: string;
+        availability?: "available" | "busy";
+        avatarAssetId?: string | null;
+        viewCount?: number;
+      })
+    | null;
   contacts: ContactInput | null;
   assets: Asset[];
 };
@@ -39,7 +49,15 @@ const emptyContacts: ContactInput = {
   tiktok: "",
   other: "",
 };
-export default function Dashboard({ call }: { call: PrivateCall }) {
+export default function Dashboard({
+  call,
+  overview = false,
+  accountName = "",
+}: {
+  call: PrivateCall;
+  overview?: boolean;
+  accountName?: string;
+}) {
   const query = useQuery({
     queryKey: ["owned"],
     queryFn: ({ signal }) => call<Owned>("/api/private/profile", { signal }),
@@ -52,7 +70,148 @@ export default function Dashboard({ call }: { call: PrivateCall }) {
         <button onClick={() => query.refetch()}>إعادة المحاولة</button>
       </div>
     );
-  return <Editor initial={query.data} call={call} />;
+  if (overview)
+    return (
+      <ModelOverview data={query.data} call={call} accountName={accountName} />
+    );
+  return (
+    <Editor
+      key={query.data.profile?.id ?? "new"}
+      initial={query.data}
+      call={call}
+    />
+  );
+}
+function ModelOverview({
+  data,
+  call,
+  accountName,
+}: {
+  data: Owned;
+  call: PrivateCall;
+  accountName: string;
+}) {
+  const p = data.profile;
+  return (
+    <div className="model-overview">
+      <section className="model-welcome" aria-labelledby="welcome-title">
+        <div className="model-avatar">
+          {p?.avatarAssetId ? (
+            <PrivateImage key={p.avatarAssetId} id={p.avatarAssetId} />
+          ) : (
+            <Icon name="camera" size={38} />
+          )}
+        </div>
+        <div>
+          <h1 id="welcome-title">أهلًا وسهلًا، {p?.name || accountName}</h1>
+          <p>
+            {p
+              ? "هذه مساحتك لمتابعة ملفك وفرصك القادمة."
+              : "ابدأ بإكمال بياناتك وإضافة صورتك الشخصية."}
+          </p>
+          {p && (
+            <p className="status">
+              حالة الملف: {profileStatuses[p.status] ?? p.status}
+            </p>
+          )}
+          <div className="actions">
+            <Link className="button" to="/account">
+              {p ? "تعديل ملفي" : "أكمل ملفك"}
+            </Link>
+            {p?.status === "published" && (
+              <Link to={`/talent/${p.id}`}>عرض ملفي العام</Link>
+            )}
+          </div>
+        </div>
+      </section>
+      {p && (
+        <>
+          <section className="model-availability" aria-label="حالة التوفر">
+            <h2>هل أنت متوفر للعمل؟</h2>
+            <AvailabilityControl call={call} value={p.availability ?? "busy"} />
+          </section>
+          <section aria-labelledby="model-stats-title">
+            <h2 id="model-stats-title">نظرة على ملفك</h2>
+            <dl className="model-stats">
+              <div>
+                <dt>مشاهدات الملف</dt>
+                <dd>{p.viewCount ?? 0}</dd>
+              </div>
+              <div>
+                <dt>صور معرضك</dt>
+                <dd>{data.assets.length}</dd>
+              </div>
+            </dl>
+            <p className="muted">
+              المشاهدات تُحسب من بدء تفعيل العدّاد، بحد أقصى مرة لكل متصفح في
+              اليوم. زياراتك وزيارات الإدارة لا تُحتسب.
+            </p>
+          </section>
+          {!p.avatarAssetId && (
+            <p className="notice">
+              أضف صورتك الشخصية من <Link to="/account">تعديل ملفي</Link>.
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+function AvailabilityControl({
+  call,
+  value,
+  onChange,
+}: {
+  call: PrivateCall;
+  value: "available" | "busy";
+  onChange?: (value: "available" | "busy") => void;
+}) {
+  const client = useQueryClient();
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const lock = useRef(false);
+  return (
+    <div className="availability-control">
+      <span className={`availability ${value}`}>
+        <i aria-hidden="true" />
+        {value === "available" ? "متوفر للعمل" : "مشغول حاليًا"}
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={value === "available"}
+        aria-label="متوفر للعمل"
+        disabled={busy}
+        onClick={async () => {
+          if (lock.current) return;
+          lock.current = true;
+          setBusy(true);
+          setError("");
+          const next = value === "available" ? "busy" : "available";
+          try {
+            await call("/api/private/availability", {
+              method: "PUT",
+              body: JSON.stringify({ availability: next }),
+            });
+            onChange?.(next);
+            await client.invalidateQueries({ queryKey: ["owned"] });
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "تعذر حفظ حالة التوفر");
+          } finally {
+            lock.current = false;
+            setBusy(false);
+          }
+        }}
+      >
+        {busy
+          ? "جارٍ الحفظ…"
+          : value === "available"
+            ? "تغيير إلى مشغول"
+            : "تغيير إلى متوفر"}
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
 }
 function Editor({ initial, call }: { initial: Owned; call: PrivateCall }) {
   const [form, setForm] = useState<FormDraft>(
@@ -69,6 +228,19 @@ function Editor({ initial, call }: { initial: Owned; call: PrivateCall }) {
   const [assets, setAssets] = useState(initial.assets ?? []);
   const [profileId, setProfileId] = useState(initial.profile?.id);
   const [status, setStatus] = useState(initial.profile?.status ?? "draft");
+  const [availability, setAvailability] = useState(
+    initial.profile?.availability ?? "busy",
+  );
+  const [avatar, setAvatar] = useState(initial.profile?.avatarAssetId ?? null);
+  useEffect(() => {
+    setStatus(initial.profile?.status ?? "draft");
+    setAvailability(initial.profile?.availability ?? "busy");
+    setAvatar(initial.profile?.avatarAssetId ?? null);
+  }, [
+    initial.profile?.status,
+    initial.profile?.availability,
+    initial.profile?.avatarAssetId,
+  ]);
   const [message, setMessage] = useState(""),
     [errors, setErrors] = useState<Record<string, string[]>>({}),
     [pending, setPending] = useState(false);
@@ -186,24 +358,14 @@ function Editor({ initial, call }: { initial: Owned; call: PrivateCall }) {
     if (owned.profile) {
       setForm((f) => ({ ...f, version: owned.profile!.version }));
       setStatus(owned.profile.status);
+      setAvailability(owned.profile.availability ?? "busy");
+      setAvatar(owned.profile.avatarAssetId ?? null);
     }
   }
   return (
     <>
-      <h1>{profileId ? "إدارة ملف ملفك" : "أكمل ملفك"}</h1>
-      <p className="status">
-        حالة الملف:{" "}
-        {
-          (
-            {
-              draft: "مسودة",
-              pending: "قيد المراجعة",
-              published: "منشور",
-              rejected: "يحتاج تعديلًا",
-            } as Record<string, string>
-          )[status]
-        }
-      </p>
+      <h1>{profileId ? "تعديل ملفي" : "أكمل ملفك"}</h1>
+      <p className="status">حالة الملف: {profileStatuses[status]}</p>
       <p className="muted">
         أي تعديل للبيانات أو الصور يعيد الملف إلى المسودة للمراجعة. معلومات
         التواصل وتاريخ الميلاد لا تظهر للعامة.
@@ -216,6 +378,13 @@ function Editor({ initial, call }: { initial: Owned; call: PrivateCall }) {
       >
         <fieldset disabled={pending || seconds > 0}>
           <legend>البيانات العامة</legend>
+          {profileId && (
+            <AvailabilityControl
+              call={call}
+              value={availability}
+              onChange={setAvailability}
+            />
+          )}
           <div className="form-grid">
             {textField("name", "الاسم المهني")}
             {textField("birthDate", "تاريخ الميلاد — خاص", "date")}
@@ -303,6 +472,51 @@ function Editor({ initial, call }: { initial: Owned; call: PrivateCall }) {
       )}
       {profileId && (
         <>
+          <fieldset disabled={pending || seconds > 0}>
+            <legend>الصورة الشخصية</legend>
+            <div className="profile-photo-editor">
+              <div className="model-avatar">
+                {avatar ? (
+                  <PrivateImage key={avatar} id={avatar} />
+                ) : (
+                  <Icon name="camera" size={38} />
+                )}
+              </div>
+              <label>
+                إضافة صورة شخصية
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => {
+                    const input = e.currentTarget,
+                      file = input.files?.[0];
+                    if (file)
+                      void action(async () => {
+                        const prepared = await prepareImage(file);
+                        const uploaded = await send<{ id: string }>(
+                          "/api/private/assets",
+                          "POST",
+                          prepared,
+                        );
+                        await send("/api/private/avatar", "PUT", {
+                          assetId: uploaded.id,
+                        });
+                        await refreshAssets();
+                        await client.invalidateQueries({ queryKey: ["owned"] });
+                        input.value = "";
+                        setMessage(
+                          "حُفظت الصورة الشخصية. أرسل ملفك للمراجعة بعد الانتهاء.",
+                        );
+                      });
+                  }}
+                />
+              </label>
+            </div>
+            <p className="muted">
+              يمكنك أيضًا اختيار صورة من معرضك بالزر الموجود تحتها. الصور الجديدة
+              تُراجع قبل ظهورها للزوار.
+            </p>
+          </fieldset>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -379,6 +593,26 @@ function Editor({ initial, call }: { initial: Owned; call: PrivateCall }) {
                     </p>
                     <div className="actions">
                       <button
+                        type="button"
+                        disabled={avatar === a.id}
+                        onClick={() =>
+                          void action(async () => {
+                            await send("/api/private/avatar", "PUT", {
+                              assetId: a.id,
+                            });
+                            setAvatar(a.id);
+                            await client.invalidateQueries({
+                              queryKey: ["owned"],
+                            });
+                            setMessage("حُفظت صورتك الشخصية.");
+                          })
+                        }
+                      >
+                        {avatar === a.id
+                          ? "صورتك الشخصية"
+                          : "استخدام كصورة شخصية"}
+                      </button>
+                      <button
                         disabled={i === 0}
                         onClick={() =>
                           void action(async () => {
@@ -409,6 +643,9 @@ function Editor({ initial, call }: { initial: Owned; call: PrivateCall }) {
             <div className="actions">
               <button
                 className="button"
+                disabled={
+                  !assets.length || !["draft", "rejected"].includes(status)
+                }
                 onClick={() =>
                   void action(async () => {
                     await send("/api/private/submit", "POST");
@@ -417,7 +654,11 @@ function Editor({ initial, call }: { initial: Owned; call: PrivateCall }) {
                   })
                 }
               >
-                إرسال الملف للمراجعة
+                {status === "published"
+                  ? "ملفك منشور"
+                  : status === "pending"
+                    ? "الملف قيد المراجعة"
+                    : "إرسال الملف للمراجعة"}
               </button>
             </div>
           </fieldset>

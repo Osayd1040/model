@@ -238,6 +238,31 @@ nav a.active:after {
   align-items: center;
   gap: 12px;
 }
+.public-avatar {
+  border-radius: 50%;
+  object-fit: cover;
+  margin-bottom: 16px;
+}
+.availability {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.95rem;
+  color: var(--foreground);
+}
+.availability i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+  flex-shrink: 0;
+}
+.availability.available i {
+  background: #23734a;
+}
+:root[data-theme="dark"] .availability.available i {
+  background: #78d8a6;
+}
 .theme-toggle {
   width: 44px;
   padding: 0;
