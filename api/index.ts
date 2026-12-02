@@ -744,6 +744,10 @@ app.use("/api/private/admin/*", async (c, next) => {
   await next();
 });
 app.get("/api/private/admin/profiles", async (c) => {
+  const filter = z
+    .enum(["all", "draft", "pending", "published", "rejected"])
+    .safeParse(c.req.query("status") ?? "all");
+  if (!filter.success) return c.json(fail("حالة الملف غير صالحة"), 400);
   let cursor = { time: Number.MAX_SAFE_INTEGER, id: "\uffff" };
   if (c.req.query("before")) {
     try {
@@ -758,9 +762,19 @@ app.get("/api/private/admin/profiles", async (c) => {
     }
   }
   const rows = await c.env.DB.prepare(
-    "SELECT id,name,status,updated_at AS updatedAt FROM talent_profiles WHERE updated_at < ? OR (updated_at=? AND id < ?) ORDER BY updated_at DESC,id DESC LIMIT 25",
+    `SELECT p.id,p.name,p.status,p.updated_at AS updatedAt,c.name AS cityName,
+    (SELECT COUNT(*) FROM portfolio_assets a WHERE a.profile_id=p.id) AS photoCount,
+    COALESCE(p.avatar_asset_id,(SELECT a.id FROM portfolio_assets a WHERE a.profile_id=p.id ORDER BY a.position,a.id LIMIT 1)) AS thumbnailId
+    FROM talent_profiles p LEFT JOIN cities c ON c.id=p.city_id
+    WHERE (p.updated_at < ? OR (p.updated_at=? AND p.id < ?)) ${filter.data === "all" ? "" : "AND p.status=?"}
+    ORDER BY p.updated_at DESC,p.id DESC LIMIT 25`,
   )
-    .bind(cursor.time, cursor.time, cursor.id)
+    .bind(
+      cursor.time,
+      cursor.time,
+      cursor.id,
+      ...(filter.data === "all" ? [] : [filter.data]),
+    )
     .all<{ id: string; name: string; status: string; updatedAt: number }>();
   const items = rows.results.slice(0, 24),
     last = items.at(-1);
@@ -771,6 +785,51 @@ app.get("/api/private/admin/profiles", async (c) => {
         ? btoa(JSON.stringify({ time: last.updatedAt, id: last.id }))
         : null,
   });
+});
+app.get("/api/private/admin/overview", (c) => {
+  const database = c.env.DB.sqlite;
+  const stats = database.transaction(() => {
+    const profiles = database
+      .prepare(
+        `SELECT COUNT(*) AS total,
+      COALESCE(SUM(status='published'),0) AS published,COALESCE(SUM(status='pending'),0) AS pending,
+      COALESCE(SUM(status='draft'),0) AS draft,COALESCE(SUM(status='rejected'),0) AS rejected,
+      COALESCE(SUM(status='published' AND availability='available'),0) AS available,
+      COALESCE(SUM(status='published' AND availability='busy'),0) AS busy,
+      COALESCE(SUM(view_count),0) AS views FROM talent_profiles`,
+      )
+      .get();
+    const photos = database
+      .prepare(
+        `SELECT COUNT(*) AS total,COALESCE(SUM(approved=1),0) AS approved,
+      COALESCE(SUM(approved=0),0) AS unapproved,COALESCE(SUM(bytes),0) AS bytes FROM portfolio_assets`,
+      )
+      .get();
+    const created = `CASE WHEN typeof(u.createdAt) IN ('integer','real') THEN CASE WHEN u.createdAt<100000000000 THEN u.createdAt*1000 ELSE u.createdAt END ELSE unixepoch(u.createdAt)*1000 END`;
+    const accounts = database
+      .prepare(
+        `SELECT COUNT(*) AS total,COALESCE(SUM(r.user_id IS NULL),0) AS models,
+      COALESCE(SUM(r.user_id IS NOT NULL),0) AS administrators,
+      COALESCE(SUM(r.user_id IS NULL AND u.emailVerified=1),0) AS verifiedModels,
+      COALESCE(SUM(r.user_id IS NULL AND u.emailVerified=0),0) AS unverifiedModels,
+      COALESCE(SUM(r.user_id IS NULL AND ${created}>=?),0) AS new7Days,
+      COALESCE(SUM(r.user_id IS NULL AND ${created}>=?),0) AS new30Days
+      FROM auth_user u LEFT JOIN admin_roles r ON r.user_id=u.id`,
+      )
+      .get(now() - 7 * 86400000, now() - 30 * 86400000);
+    const topModels = database
+      .prepare(
+        `SELECT p.id,p.name,p.view_count AS viewCount,c.name AS cityName FROM talent_profiles p LEFT JOIN cities c ON c.id=p.city_id WHERE p.status='published' AND p.view_count>0 ORDER BY p.view_count DESC,p.id LIMIT 5`,
+      )
+      .all();
+    const audit = database
+      .prepare(
+        `SELECT a.id,a.action,a.created_at AS createdAt,p.name AS profileName FROM admin_audit a LEFT JOIN talent_profiles p ON p.id=a.profile_id ORDER BY a.created_at DESC,a.id DESC LIMIT 8`,
+      )
+      .all();
+    return { profiles, photos, accounts, topModels, audit, generatedAt: now() };
+  })();
+  return c.json(stats);
 });
 app.get("/api/private/admin/profiles/:id", async (c) => {
   const id = c.req.param("id"),

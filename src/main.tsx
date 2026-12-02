@@ -133,7 +133,7 @@ function Header() {
     !isPending && !identity.error && (!!data || visitor || browsing);
   return (
     <header className={showNavigation ? "has-navigation" : undefined}>
-      <Link className="wordmark" to="/">
+      <Link className="wordmark" to={identity.admin ? "/admin" : "/"}>
         <span className="brand-frame" aria-hidden="true">
           <Icon name="camera" size={22} />
         </span>
@@ -148,13 +148,19 @@ function Header() {
               الرئيسية
             </NavLink>
           )}
-          <NavLink to="/explore">دليل المودلز</NavLink>
-          {data &&
-            (identity.admin ? (
-              <NavLink to="/admin">لوحة الإدارة</NavLink>
-            ) : (
-              <NavLink to="/account">حسابي</NavLink>
-            ))}
+          {identity.admin ? (
+            <>
+              <NavLink to="/admin" end>
+                الرئيسية الإدارية
+              </NavLink>
+              <NavLink to="/admin/reviews">ملفات المودلز</NavLink>
+            </>
+          ) : (
+            <>
+              <NavLink to="/explore">دليل المودلز</NavLink>
+              {data && <NavLink to="/account">حسابي</NavLink>}
+            </>
+          )}
         </nav>
       )}
       <div className="header-actions">
@@ -195,7 +201,7 @@ function PageRoutes() {
         <Route path="/talent/:id" element={<PublicProfile />} />
         <Route path="/account/*" element={<Accounts />} />
         <Route path="/dashboard" element={<Accounts area="dashboard" />} />
-        <Route path="/admin" element={<Accounts area="admin" />} />
+        <Route path="/admin/*" element={<Accounts area="admin" />} />
         <Route path="/index.html" element={<Navigate replace to="/" />} />
         <Route
           path="/explore.html"

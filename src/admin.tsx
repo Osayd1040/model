@@ -1,47 +1,43 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import {
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useParams,
+  useSearchParams,
+} from "react-router";
 import type { PrivateCall } from "./accounts";
 import type { ContactInput } from "./shared";
 import { profileStatuses } from "./shared";
 import { PrivateImage } from "./dashboard";
-type Summary = { id: string; name: string; status: string; updatedAt: number };
+import AdminHome from "./admin-home";
+import { number } from "./admin-data";
+
+type Summary = {
+  id: string;
+  name: string;
+  status: string;
+  updatedAt: number;
+  cityName?: string;
+  photoCount?: number;
+  thumbnailId?: string | null;
+};
 type Review = {
   profile: Summary & { bio: string; version: number };
   contacts: ContactInput | null;
   assets: { id: string; approved: boolean }[];
 };
+
 export default function Admin({ call }: { call: PrivateCall }) {
-  const [selected, setSelected] = useState(""),
-    [before, setBefore] = useState("");
   const identity = useQuery({
     queryKey: ["identity"],
     queryFn: ({ signal }) =>
       call<{ id: string; admin: boolean }>("/api/private/me", { signal }),
   });
-  const query = useQuery({
-    queryKey: ["admin-profiles", before],
-    enabled: identity.data?.admin === true,
-    queryFn: ({ signal }) =>
-      call<{ items: Summary[]; nextCursor: string | null }>(
-        `/api/private/admin/profiles?before=${encodeURIComponent(before)}`,
-        { signal },
-      ),
-  });
-  const audit = useQuery({
-    queryKey: ["audit"],
-    enabled: identity.data?.admin === true,
-    queryFn: ({ signal }) =>
-      call<{
-        items: {
-          id: string;
-          actorId: string;
-          action: string;
-          profileId: string;
-          createdAt: number;
-        }[];
-      }>("/api/private/admin/audit", { signal }),
-  });
-  if (identity.isPending) return <p role="status">جارٍ التحقق من الصلاحيات…</p>;
+  if (identity.isPending)
+    return <p role="status">جارٍ التحقق من صلاحيات الإدارة…</p>;
   if (identity.isError || !identity.data.admin)
     return (
       <div className="notice" role="alert">
@@ -49,75 +45,159 @@ export default function Admin({ call }: { call: PrivateCall }) {
       </div>
     );
   return (
-    <>
-      <h1>مراجعة المودلز</h1>
-      <p>
-        راجع النصوص والصور وموافقة النشر، خاصة صور القاصرين. لا تنشر صورة تحمل
-        معلومات تواصل.
-      </p>
+    <Routes>
+      <Route index element={<AdminHome call={call} />} />
+      <Route path="reviews" element={<AdminReviews call={call} />} />
+      <Route path="reviews/:id" element={<AdminDetail call={call} />} />
+      <Route path="*" element={<Navigate replace to="/admin" />} />
+    </Routes>
+  );
+}
+function AdminReviews({ call }: { call: PrivateCall }) {
+  const [params, setParams] = useSearchParams();
+  const before = params.get("before") ?? "",
+    status = params.get("status") ?? "all";
+  const query = useQuery({
+    queryKey: ["admin-profiles", before, status],
+    queryFn: ({ signal }) =>
+      call<{ items: Summary[]; nextCursor: string | null }>(
+        "/api/private/admin/profiles?" +
+          new URLSearchParams({ before, status }),
+        { signal },
+      ),
+  });
+  return (
+    <div className="admin-reviews">
+      <div className="admin-page-heading">
+        <div>
+          <h1>ملفات المودلز والمراجعة</h1>
+          <p className="muted">
+            افتح بطاقة المودل لعرض التفاصيل والصور ومتابعة حالة الملف.
+          </p>
+        </div>
+        <Link className="text-link" to="/admin">
+          الرئيسية الإدارية
+        </Link>
+      </div>
+      <label className="admin-status-filter">
+        حالة الملف
+        <select
+          value={status}
+          onChange={(e) =>
+            setParams(
+              e.target.value === "all" ? {} : { status: e.target.value },
+            )
+          }
+        >
+          <option value="all">جميع الملفات</option>
+          {Object.entries(profileStatuses).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
       {query.isPending ? (
-        <p role="status">جارٍ تحميل الملفات…</p>
+        <p role="status">جارٍ تحميل ملفات المودلز…</p>
       ) : query.isError ? (
-        <p role="alert">
-          تعذر التحميل.{" "}
+        <div className="notice" role="alert">
+          تعذر تحميل الملفات.{" "}
           <button onClick={() => query.refetch()}>إعادة المحاولة</button>
-        </p>
+        </div>
       ) : (
         <>
-          <ul className="admin-list">
-            {query.data.items.map((p) => (
-              <li key={p.id}>
-                <span>
-                  {p.name} — {profileStatuses[p.status] ?? p.status}
-                </span>
-                <button onClick={() => setSelected(p.id)}>
-                  {p.status === "pending"
-                    ? "مراجعة الملف والتواصل الخاص"
-                    : "عرض الملف والتواصل الخاص"}
-                </button>
+          <ul className="admin-model-cards">
+            {query.data.items.map((model) => (
+              <li key={model.id}>
+                <Link
+                  className="admin-model-card"
+                  to={"/admin/reviews/" + encodeURIComponent(model.id)}
+                >
+                  <div className="admin-card-image">
+                    {model.thumbnailId ? (
+                      <PrivateImage id={model.thumbnailId} />
+                    ) : (
+                      <span>لم تُضف صورة</span>
+                    )}
+                  </div>
+                  <div className="admin-card-copy">
+                    <h2>{model.name}</h2>
+                    <p>
+                      {model.cityName ?? "المدينة غير محددة"} ·{" "}
+                      {number(model.photoCount ?? 0)} صورة
+                    </p>
+                    <small>
+                      آخر تحديث:{" "}
+                      <time dateTime={new Date(model.updatedAt).toISOString()}>
+                        {new Date(model.updatedAt).toLocaleDateString("ar-SA")}
+                      </time>
+                    </small>
+                  </div>
+                  <div className="admin-card-action">
+                    <span className="status">
+                      {profileStatuses[model.status] ?? model.status}
+                    </span>
+                    <span className="text-link">
+                      {model.status === "pending"
+                        ? "مراجعة الملف والتواصل الخاص"
+                        : "عرض الملف والتواصل الخاص"}
+                    </span>
+                  </div>
+                </Link>
               </li>
             ))}
           </ul>
-          {query.data.items.length === 0 && <p>لا توجد ملفات في هذه الصفحة.</p>}
+          {!query.data.items.length && (
+            <div className="notice">
+              <h2>لا توجد ملفات بهذه الحالة</h2>
+              <p>ستظهر هنا الملفات عندما تُنشأ أو تُرسل للمراجعة.</p>
+              {status !== "all" && (
+                <button onClick={() => setParams({})}>عرض جميع الملفات</button>
+              )}
+            </div>
+          )}
           <div className="actions">
             {before && (
-              <button onClick={() => setBefore("")}>الصفحة الأولى</button>
+              <button
+                onClick={() => {
+                  const next = new URLSearchParams(params);
+                  next.delete("before");
+                  setParams(next);
+                }}
+              >
+                الصفحة الأولى
+              </button>
             )}
             {query.data.nextCursor && (
-              <button onClick={() => setBefore(query.data.nextCursor!)}>
+              <button
+                onClick={() => {
+                  const next = new URLSearchParams(params);
+                  next.set("before", query.data.nextCursor!);
+                  setParams(next);
+                }}
+              >
                 التالي
               </button>
             )}
           </div>
         </>
       )}
-      {selected && <ReviewPanel key={selected} id={selected} call={call} />}
-      <h2>آخر العمليات الإدارية</h2>
-      {audit.isError ? (
-        <p role="alert">تعذر تحميل السجل.</p>
-      ) : (
-        <ul className="admin-list">
-          {audit.data?.items.map((x) => (
-            <li key={x.id}>
-              <span>
-                {(
-                  {
-                    review_private: "عرض الملف الخاص",
-                    publication_published: "نشر الملف",
-                    publication_draft: "إلغاء النشر",
-                    publication_rejected: "طلب تعديل",
-                    "console:grant": "منح صلاحية الإدارة",
-                    "console:revoke": "إلغاء صلاحية الإدارة",
-                  } as Record<string, string>
-                )[x.action] ?? "عملية إدارية"}{" "}
-                — {x.profileId}
-              </span>
-              <time>{new Date(x.createdAt).toLocaleString("ar-SA")}</time>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
+    </div>
+  );
+}
+function AdminDetail({ call }: { call: PrivateCall }) {
+  const { id } = useParams();
+  return (
+    <div className="admin-detail">
+      <Link className="text-link" to="/admin/reviews">
+        العودة إلى ملفات المودلز
+      </Link>
+      <h1>تفاصيل ملف المودل</h1>
+      <p className="muted">
+        راجع البيانات والصور وموافقة صاحب الملف قبل اتخاذ قرار النشر.
+      </p>
+      <ReviewPanel key={id} id={id ?? ""} call={call} />
+    </div>
   );
 }
 function ReviewPanel({ id, call }: { id: string; call: PrivateCall }) {

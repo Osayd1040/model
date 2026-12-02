@@ -336,6 +336,52 @@ for (const width of [390, 1280])
         page.getByRole("heading", { name: "مراجعة المودلز" }),
       ).toHaveCount(0);
       admin = true;
+      const overview = {
+        profiles: {
+          total: 36,
+          published: 24,
+          pending: 8,
+          draft: 3,
+          rejected: 1,
+          available: 18,
+          busy: 6,
+          views: 1240,
+        },
+        photos: { total: 172, approved: 140, unapproved: 32, bytes: 18700000 },
+        accounts: {
+          total: 43,
+          models: 41,
+          administrators: 2,
+          verifiedModels: 38,
+          unverifiedModels: 3,
+          new7Days: 5,
+          new30Days: 12,
+        },
+        topModels: [
+          {
+            id: talent.id,
+            name: "مودل الاختبار",
+            cityName: "جدة",
+            viewCount: 148,
+          },
+        ],
+        audit: [
+          {
+            id: "audit-test",
+            action: "publication_published",
+            profileName: "مودل الاختبار",
+            createdAt: Date.now(),
+          },
+        ],
+        generatedAt: Date.now(),
+      };
+      let overviewFailed = false;
+      await page.route("**/api/private/admin/overview", (r) =>
+        r.fulfill({
+          status: overviewFailed ? 500 : 200,
+          json: overviewFailed ? { error: "اختبار تعذر التحميل" } : overview,
+        }),
+      );
       await page.route("**/api/private/admin/profiles", (r) =>
         r.fulfill({
           json: {
@@ -345,6 +391,9 @@ for (const width of [390, 1280])
                 name: "مودل الاختبار",
                 status: published ? "published" : "pending",
                 updatedAt: Date.now(),
+                cityName: "جدة",
+                photoCount: 1,
+                thumbnailId: "test-image",
               },
             ],
             nextCursor: null,
@@ -360,6 +409,9 @@ for (const width of [390, 1280])
                 name: "مودل الاختبار",
                 status: published ? "published" : "pending",
                 updatedAt: Date.now(),
+                cityName: "جدة",
+                photoCount: 1,
+                thumbnailId: "test-image",
               },
             ],
             nextCursor: null,
@@ -388,17 +440,41 @@ for (const width of [390, 1280])
           return r.fulfill({ json: { saved: true } });
         },
       );
-      await page.goto("/admin");
-      await expect(
-        page.getByRole("heading", { name: "مراجعة المودلز" }),
-      ).toBeVisible();
+      for (const entry of ["/admin", "/account", "/dashboard", "/"]) {
+        await page.goto(entry);
+        await expect(page).toHaveURL(/\/admin$/);
+        await expect(
+          page.getByRole("heading", { name: "نظرة عامة على المنصة" }),
+        ).toBeVisible();
+        await expect(page.getByLabel("الاسم المهني")).toHaveCount(0);
+      }
+      await expect(page.getByRole("definition").first()).toHaveText("٣٦");
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({
+        path: `../work/screenshots/admin-overview-${theme}-${width}.png`,
+        fullPage: true,
+        animations: "disabled",
+      });
       await expect(page.getByRole("link", { name: "حسابي" })).toHaveCount(0);
       await expect(
         page.getByRole("link", { name: "ملفي", exact: true }),
       ).toHaveCount(0);
       await page
-        .getByRole("button", { name: "عرض الملف والتواصل الخاص" })
+        .getByRole("navigation")
+        .getByRole("link", { name: "ملفات المودلز", exact: true })
         .click();
+      await expect(
+        page.getByRole("heading", { name: "ملفات المودلز والمراجعة" }),
+      ).toBeVisible();
+      await page.screenshot({
+        path: `../work/screenshots/admin-model-cards-${theme}-${width}.png`,
+        fullPage: true,
+        animations: "disabled",
+      });
+      await page
+        .getByRole("link", { name: /عرض الملف والتواصل الخاص/ })
+        .click();
+      await expect(page).toHaveURL(new RegExp(`/admin/reviews/${talent.id}$`));
       await expect(
         page.getByRole("button", { name: "نشر الملف", exact: true }),
       ).toHaveCount(0);
@@ -414,9 +490,6 @@ for (const width of [390, 1280])
       published = false;
       await page.reload();
       await page
-        .getByRole("button", { name: "مراجعة الملف والتواصل الخاص" })
-        .click();
-      await page
         .getByRole("checkbox", { name: "راجعت الصورة والخصوصية وحقوق النشر" })
         .check();
       await page
@@ -429,6 +502,32 @@ for (const width of [390, 1280])
         page.getByRole("button", { name: "نشر الملف", exact: true }),
       ).toHaveCount(0);
       await expect(page.getByText("حالة الملف: منشور")).toBeVisible();
+      await page.locator("header .wordmark").click();
+      await expect(page).toHaveURL(/\/admin$/);
+      await expect(
+        page.getByRole("button", { name: "تحديث الإحصائيات" }),
+      ).toBeVisible();
+      overviewFailed = true;
+      await page.getByRole("button", { name: "تحديث الإحصائيات" }).click();
+      await expect(
+        page.getByRole("heading", { name: "تعذر تحميل إحصائيات الإدارة" }),
+      ).toBeVisible();
+      overviewFailed = false;
+      overview.profiles.pending = 0;
+      overview.topModels = [];
+      overview.audit = [];
+      await page.getByRole("button", { name: "إعادة المحاولة" }).click();
+      await expect(
+        page.getByText("لا توجد ملفات بانتظار المراجعة"),
+      ).toBeVisible();
+      await expect(
+        page.getByText("لم تُسجّل مشاهدات للملفات المنشورة بعد."),
+      ).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
     });
   }
 test("network error is separate from empty results", async ({ page }) => {
