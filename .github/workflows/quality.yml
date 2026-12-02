@@ -51,7 +51,7 @@ jobs:
         with:
           name: production-image-resources
           path: production-image-resources.json
-      - run: mkdir -p verification-screenshots && cp ../work/screenshots/v3-*.png verification-screenshots/
+      - run: mkdir -p verification-screenshots && cp ../work/screenshots/v3-*.png ../work/screenshots/landing-full-width-*.png verification-screenshots/
       - uses: actions/upload-artifact@v4
         with:
           name: verification-screenshots

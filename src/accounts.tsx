@@ -1,4 +1,4 @@
-import { createAuthClient } from "better-auth/react";
+import { authClient } from "./auth-client";
 import { type FormEvent } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -12,7 +12,6 @@ import {
 } from "react";
 import { Link, useLocation } from "react-router";
 import { request } from "./api";
-const authClient = createAuthClient();
 const Dashboard = lazy(() => import("./dashboard"));
 const Admin = lazy(() => import("./admin"));
 type Area = "dashboard" | "admin" | "account";

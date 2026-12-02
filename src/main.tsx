@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
@@ -7,6 +7,8 @@ import {
   Route,
   Routes,
   Navigate,
+  useLocation,
+  useNavigate,
 } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Directory, PublicProfile } from "./public";
@@ -16,6 +18,7 @@ import "@fontsource/tajawal/arabic-500.css";
 import "@fontsource/tajawal/arabic-700.css";
 import { ThemeToggle } from "./theme";
 import { Icon } from "./icons";
+import { authClient } from "./auth-client";
 const Accounts = lazy(() => import("./accounts"));
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -24,6 +27,7 @@ const queryClient = new QueryClient({
   },
 });
 function Home() {
+  const navigate = useNavigate();
   return (
     <section className="model-hero" aria-labelledby="home-title">
       <img
@@ -53,8 +57,135 @@ function Home() {
             ادخل كزائر <span aria-hidden="true">←</span>
           </Link>
         </div>
+        <form
+          className="hero-search"
+          role="search"
+          aria-label="البحث عن موديل"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const q = String(
+              new FormData(event.currentTarget).get("q") ?? "",
+            ).trim();
+            navigate(q ? `/explore?${new URLSearchParams({ q })}` : "/explore");
+          }}
+        >
+          <label htmlFor="home-model-search">ابحث عن موديل</label>
+          <div className="hero-search-controls">
+            <input
+              id="home-model-search"
+              name="q"
+              type="search"
+              maxLength={24}
+              placeholder="ابحث ببداية الاسم…"
+            />
+            <button type="submit">
+              <Icon name="search" size={20} />
+              <span>بحث</span>
+            </button>
+          </div>
+        </form>
       </div>
     </section>
+  );
+}
+function Header() {
+  const { pathname } = useLocation();
+  const { data, isPending } = authClient.useSession();
+  const browsing = pathname === "/explore" || pathname.startsWith("/talent/");
+  const [visitor, setVisitor] = useState(() => {
+    try {
+      return sessionStorage.getItem("saifi-visitor") === "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (!browsing) return;
+    setVisitor(true);
+    try {
+      sessionStorage.setItem("saifi-visitor", "1");
+    } catch {
+      /* Browsing still works without storage. */
+    }
+  }, [browsing]);
+  const showNavigation = !!data || visitor || browsing;
+  return (
+    <header className={showNavigation ? "has-navigation" : undefined}>
+      <Link className="wordmark" to="/">
+        <span className="brand-frame" aria-hidden="true">
+          <Icon name="camera" size={22} />
+        </span>
+        <span className="brand-name">
+          السيفي <b>جروب</b>
+        </span>
+      </Link>
+      {showNavigation && (
+        <nav aria-label="التنقل الرئيسي">
+          {!data && (
+            <NavLink to="/" end>
+              الرئيسية
+            </NavLink>
+          )}
+          <NavLink to="/explore">دليل المودلز</NavLink>
+          {data && <NavLink to="/account">حسابي</NavLink>}
+        </nav>
+      )}
+      <div className="header-actions">
+        <ThemeToggle />
+        {!data && !isPending && (
+          <Link className="button small" to="/account/sign-in">
+            تسجيل دخول
+          </Link>
+        )}
+      </div>
+    </header>
+  );
+}
+function PageContent() {
+  const { pathname } = useLocation();
+  return (
+    <main id="main" className={pathname === "/" ? "home-main" : undefined}>
+      <PageRoutes />
+    </main>
+  );
+}
+function PageRoutes() {
+  return (
+    <Suspense
+      fallback={
+        <div className="notice" role="status">
+          جارٍ فتح الصفحة…
+        </div>
+      }
+    >
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/explore" element={<Directory />} />
+        <Route path="/talent/:id" element={<PublicProfile />} />
+        <Route path="/account/*" element={<Accounts />} />
+        <Route path="/dashboard" element={<Accounts area="dashboard" />} />
+        <Route path="/admin" element={<Accounts area="admin" />} />
+        <Route path="/index.html" element={<Navigate replace to="/" />} />
+        <Route
+          path="/explore.html"
+          element={<Navigate replace to="/explore" />}
+        />
+        <Route path="/profile.html" element={<LegacyProfile />} />
+        <Route
+          path="/dashboard.html"
+          element={<Navigate replace to="/dashboard" />}
+        />
+        <Route
+          path="*"
+          element={
+            <div className="notice">
+              <h1>الصفحة غير موجودة</h1>
+              <Link to="/explore">استكشف المودلز</Link>
+            </div>
+          }
+        />
+      </Routes>
+    </Suspense>
   );
 }
 function LegacyProfile() {
@@ -92,70 +223,8 @@ function App() {
         <a className="skip" href="#main">
           انتقل إلى المحتوى
         </a>
-        <header>
-          <Link className="wordmark" to="/">
-            <span className="brand-frame" aria-hidden="true">
-              <Icon name="camera" size={22} />
-            </span>
-            <span className="brand-name">
-              السيفي <b>جروب</b>
-            </span>
-          </Link>
-          <nav aria-label="التنقل الرئيسي">
-            <NavLink to="/" end>
-              الرئيسية
-            </NavLink>
-            <NavLink to="/explore">دليل المودلز</NavLink>
-            <NavLink to="/account">حسابي</NavLink>
-          </nav>
-          <div className="header-actions">
-            <ThemeToggle />
-            <Link className="button small" to="/dashboard">
-              <Icon name="plus" size={18} />
-              أنشئ ملفك
-            </Link>
-          </div>
-        </header>
-        <main id="main">
-          <Suspense
-            fallback={
-              <div className="notice" role="status">
-                جارٍ فتح الصفحة…
-              </div>
-            }
-          >
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/explore" element={<Directory />} />
-              <Route path="/talent/:id" element={<PublicProfile />} />
-              <Route path="/account/*" element={<Accounts />} />
-              <Route
-                path="/dashboard"
-                element={<Accounts area="dashboard" />}
-              />
-              <Route path="/admin" element={<Accounts area="admin" />} />
-              <Route path="/index.html" element={<Navigate replace to="/" />} />
-              <Route
-                path="/explore.html"
-                element={<Navigate replace to="/explore" />}
-              />
-              <Route path="/profile.html" element={<LegacyProfile />} />
-              <Route
-                path="/dashboard.html"
-                element={<Navigate replace to="/dashboard" />}
-              />
-              <Route
-                path="*"
-                element={
-                  <div className="notice">
-                    <h1>الصفحة غير موجودة</h1>
-                    <Link to="/explore">استكشف المودلز</Link>
-                  </div>
-                }
-              />
-            </Routes>
-          </Suspense>
-        </main>
+        <Header />
+        <PageContent />
         <footer>
           <Link className="wordmark" to="/">
             السيفي جروب

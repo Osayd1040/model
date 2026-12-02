@@ -37,6 +37,112 @@ test.beforeEach(async ({ page }) => {
     }),
   );
 });
+test("landing spans the viewport and searches into visitor discovery", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page
+      .locator("header")
+      .getByRole("link", { name: "تسجيل دخول", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await expect(
+    page.locator("header").getByRole("link", { name: "حسابي" }),
+  ).toHaveCount(0);
+  for (const width of [360, 390, 768, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const hero = await page.locator(".model-hero").boundingBox();
+    const header = await page.locator("header").boundingBox();
+    expect(hero!.x).toBe(0);
+    expect(hero!.width).toBe(width);
+    expect(Math.abs(hero!.y - (header!.y + header!.height))).toBeLessThan(1);
+    expect(
+      await page
+        .locator(".model-hero")
+        .evaluate((el) => getComputedStyle(el).borderRadius),
+    ).toBe("0px");
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((t) => {
+        document.documentElement.dataset.theme = t;
+      }, theme);
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all(
+          [...document.images].map((i) => i.decode().catch(() => {})),
+        );
+      });
+      await page.screenshot({
+        path: `../work/screenshots/landing-full-width-${theme}-${width}.png`,
+        fullPage: true,
+        animations: "disabled",
+      });
+    }
+  }
+  await page.getByRole("searchbox", { name: "ابحث عن موديل" }).fill("  اسم  ");
+  await page
+    .getByRole("search")
+    .getByRole("button", { name: "بحث", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/explore\?q=/);
+  await expect(page.getByLabel("الاسم المهني")).toHaveValue("اسم");
+  const nav = page.getByRole("navigation");
+  await expect(nav.getByRole("link")).toHaveCount(2);
+  await expect(nav.getByRole("link", { name: "حسابي" })).toHaveCount(0);
+  await nav.getByRole("link", { name: "الرئيسية", exact: true }).click();
+  await expect(nav).toBeVisible();
+  await page.reload();
+  await expect(nav).toBeVisible();
+});
+test("authenticated header shows account navigation and clears it after logout", async ({
+  page,
+}) => {
+  let signedIn = true;
+  await page.route("**/api/auth/get-session", (r) =>
+    r.fulfill({
+      json: signedIn
+        ? {
+            session: {
+              id: "isolated-session",
+              token: "isolated-token",
+              userId: "isolated-user",
+              expiresAt: "2099-01-01T00:00:00Z",
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            },
+            user: {
+              id: "isolated-user",
+              email: "isolated@example.invalid",
+              name: "اختبار",
+              emailVerified: true,
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            },
+          }
+        : null,
+    }),
+  );
+  await page.route("**/api/auth/sign-out", (r) => {
+    signedIn = false;
+    return r.fulfill({ json: { success: true } });
+  });
+  await page.goto("/");
+  await expect(
+    page.getByRole("navigation").getByRole("link", { name: "حسابي" }),
+  ).toBeVisible();
+  await expect(
+    page.locator("header").getByRole("link", { name: "تسجيل دخول" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "حسابي" })
+    .click();
+  await page.getByRole("button", { name: "تسجيل خروج كامل" }).click();
+  await expect(
+    page.locator("header").getByRole("link", { name: "تسجيل دخول" }),
+  ).toBeVisible();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+});
 for (const width of [360, 390, 768, 1280])
   test(`RTL directory and profile at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -247,7 +353,7 @@ for (const width of [360, 390, 768, 1280])
           await expect(page.getByRole("heading", { level: 1 })).toContainText(
             "وجه يلهمها",
           );
-          await expect(page.getByRole("form")).toHaveCount(0);
+          await expect(page.getByRole("search")).toBeVisible();
         }
         await page.evaluate(async () => {
           await document.fonts.ready;

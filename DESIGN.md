@@ -70,8 +70,8 @@ rounded:
   panel: "20px"
   studio: "22px"
   account: "24px"
-  hero: "24px"
-  hero-mobile: "18px"
+  hero: "0px"
+  hero-mobile: "0px"
 spacing:
   xs: "4px"
   sm: "8px"
@@ -163,9 +163,9 @@ Home display follows the frontmatter clamp, becoming 48px at 767px. Directory he
 
 ## Layout
 
-Main is capped at 1256px including 28px inline gutters, yielding 1200px content. Workspace caps at 1000px; account card at 540px. Desktop header is 88px high. At 767px, main gutters become 20px and header inline padding 16px; persistent navigation wraps to a second row. Theme control remains 44px square.
+Main is capped at 1256px including 28px inline gutters, yielding 1200px content. Workspace caps at 1000px; account card at 540px. Desktop header is 88px high. At 767px, inner-page gutters become 20px and header inline padding 16px; navigation wraps to a second row only when shown. The homepage main is unconstrained with zero gutters. Theme control remains 44px square.
 
-Home uses a single large camera-image hero with a right-aligned headline and create-profile/visitor actions; discovery and filters live on /explore. The hero caps at 1360px, with min-height min(780px, calc(100svh - 105px)), 24px top and 48px bottom margins. Content takes 62% width with 84px block padding and clamp(28px, 6vw, 88px) inline padding. At 767px, the image stays visible, the hero is at least 700px high, content aligns to its lower edge with 38px 24px padding, and an upward photographic scrim preserves readable copy. Explore uses a compact transparent intro. General talent, acting and casting categories are outside product scope.
+Home uses an edge-to-edge camera-image hero directly between header and footer, with no outside margins or rounded corners. The existing photograph covers the region at object-position 50% 30%, with a neutral black photographic scrim. Desktop min-height is calc(100svh - 180px); a centered 1256px content container has 64px by 28px padding. Preserve the right-aligned headline and create-profile/visitor actions. A 440px maximum-width name search sits 28px beneath the actions, submits to /explore?q= and leaves directory results/filters on /explore. At 767px the hero is at least 700px high, image position is 50% 20%, content aligns to the lower edge with 38px 24px padding and an upward neutral scrim. General talent, acting and casting categories remain outside product scope.
 
 Model grids have four columns, three at 1000px and two at 767px. Gaps are 24px desktop, 16px tablet and 16px by 12px mobile. Portrait wells reserve 4:5. Profile uses a 2:1 split, 1.6:1 tablet and one column mobile. Galleries normally have two columns; a single asset spans the whole gallery, uses contain sizing and caps at 800px high desktop, with no mobile height cap. Forms collapse from two columns to one on mobile.
 
@@ -179,7 +179,7 @@ Buttons transition background, color and border over 180ms. Cards transition sha
 
 ## Shapes
 
-Use the frontmatter vocabulary: 10px fields, 12px buttons, 18px cards/filter panels, 20px profile/status/dialog panels, 24px account cards and 24px home hero. Mobile cards and filters use 14px; the camera hero uses 18px. Borders are one pixel. Images clip within rounded containers; specialty badges use 6px corners.
+Use the frontmatter vocabulary: 10px fields, 12px buttons, 18px cards/filter panels, 20px profile/status/dialog panels, 24px account cards. Mobile cards and filters use 14px; the full-width camera hero has square corners at every viewport. Borders are one pixel. Images clip within rounded containers; specialty badges use 6px corners.
 
 ## Components
 
@@ -195,7 +195,7 @@ Advanced filters use a native **button** with aria-expanded and aria-controls="a
 
 ### Navigation and theme
 
-Navigation remains visible, with accent text and a short active underline. A keyboard-visible skip link targets main content. The theme button labels its destination in Arabic and optionally persists saifi-theme. Light is used unless a dark preference was saved. Self-hosted account forms inherit the active palette and Tajawal.
+Initial anonymous navigation is hidden; the header shows the temporary wordmark, theme and تسجيل دخول. Visitors browsing /explore or /talent see الرئيسية and دليل المودلز; their browsing preference persists per tab and never grants authorization. Authenticated users see دليل المودلز and حسابي without a redundant login button. A shared Better Auth client synchronizes header and account session changes. Active links retain accent text and a short underline. A keyboard-visible skip link targets main content. The theme button labels its destination in Arabic and optionally persists saifi-theme. Light is used unless a dark preference was saved. Self-hosted account forms inherit the active palette and Tajawal.
 
 ### Cards and image dialog
 
